@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Rekapitulasi & Profil Calon Santri — PSB TMI Annajah TA 2027/2028 (Gelombang 2)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            serif: ['Lora', 'serif'],
+          },
+          colors: {
+            emerald: {
+              850: '#064E3B',
+              950: '#022c22',
+            },
+            gold: {
+              500: '#D97706',
+              600: '#B45309',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #fdf2f8 0%, #eff6ff 28%, #ecfdf5 58%, #fefce8 82%, #f5f3ff 100%);
+      background-attachment: fixed;
+      color: #0F172A;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Print Styling: Formal A4 Report for Selected Student */
+    @media print {
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      #mainApp, #toastBox { display: none !important; }
+      #profileModal {
+        position: static !important;
+        inset: auto !important;
+        background: transparent !important;
+        display: block !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #profileModalContent {
+        max-width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        overflow: visible !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-break-inside-avoid { break-inside: avoid; }
+      .tab-section { display: block !important; margin-bottom: 18px !important; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- MAIN APPLICATION WRAPPER -->
+  <div id="mainApp" class="min-h-screen flex flex-col">
+
+    <!-- COMPACT SINGLE-ROW TOP HEADER (~46px) -->
+    <header class="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#065F46] text-white shadow-md border-b-2 border-[#D97706]">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="graduation-cap" class="w-4 h-4 text-amber-300"></i>
+          </div>
+          <h1 class="font-serif text-sm sm:text-base font-bold tracking-tight text-white leading-none">
+            PSB TMI Annajah 27/28 <span class="text-amber-300 font-sans text-xs font-semibold">· Gel. 2</span>
+          </h1>
+        </div>
+
+        <!-- Compact Navigation Tabs + Export CSV -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 bg-black/20 p-0.5 rounded-lg">
+            <button id="navDirBtn" onclick="switchMainTab('directory')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-white text-emerald-900 shadow-sm">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+              <span>Data &amp; Pencarian</span>
+            </button>
+            <button id="navAnalyticsBtn" onclick="switchMainTab('analytics')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-emerald-100 hover:bg-white/10">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+              <span>Analitik</span>
+            </button>
+            <button id="navUntestedBtn" onclick="switchMainTab('untested')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-emerald-100 hover:bg-white/10">
+              <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span>Belum Tes (<span id="navUntestedCount">7</span>)</span>
+            </button>
+          </div>
+          <button onclick="openCreateModal()" title="Tambah data calon santri baru" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-950 bg-emerald-200 hover:bg-white shadow-sm transition">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Tambah</span>
+          </button>
+          <button onclick="exportFilteredCSV()" title="Export CSV hasil filter saat ini" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
+
+      <!-- COMPACT HORIZONTAL KPI MONITORING STRIP (10 METRICS) -->
+      <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5">
+        <!-- Populated dynamically by JS -->
+      </section>
+
+      <!-- TAB 1: DIRECTORY VIEW -->
+      <section id="directorySection" class="space-y-3">
+        <!-- SINGLE COMPACT SEARCH & ACTION BAR (NO DROPDOWNS) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 p-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="relative flex-1 min-w-[220px]">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="searchInput" type="text" placeholder="" aria-label="Pencarian menyeluruh data calon santri" class="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition">
+            </div>
+
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 h-8 items-center">
+              <button id="viewTableBtn" onclick="setViewMode('table')" class="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-emerald-800 shadow-sm transition">
+                <i data-lucide="table-2" class="w-3 h-3"></i>
+                <span>Tabel</span>
+              </button>
+              <button id="viewGridBtn" onclick="setViewMode('grid')" class="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">
+                <i data-lucide="layout-grid" class="w-3 h-3"></i>
+                <span>Kartu</span>
+              </button>
+            </div>
+
+            <button onclick="resetFilters()" class="flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>Reset</span>
+            </button>
+
+            <button onclick="openCreateModal()" class="flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11px] font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Tambah Santri</span>
+            </button>
+
+            <span id="resultCounter" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-lg hidden"></span>
+          </div>
+        </div>
+
+        <!-- STANDBY STATE (SHOWN BY DEFAULT BEFORE SEARCH/FILTER) -->
+        <div id="standbyState" class="bg-white rounded-2xl border border-dashed border-emerald-300/80 p-8 sm:p-10 text-center">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto mb-3 border border-emerald-100">
+            <i data-lucide="search" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-serif text-base font-bold text-slate-800">Siap Mencari Data Calon Santri</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-lg mx-auto leading-relaxed">
+            Ketik kata kunci pada kolom pencarian atau klik salah satu kartu pada strip monitoring di atas untuk menampilkan data calon santri.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button onclick="quickFilterKPI('ALL')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i>
+              <span>Tampilkan Semua (<span id="standbyTotalCount">89</span>)</span>
+            </button>
+            <button onclick="openCreateModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-sm transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>Tambah Santri Baru</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TABLE VIEW (AUTOFIT & CLEAN ROWS) -->
+        <div id="tableViewContainer" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full table-auto border-collapse text-left">
+              <thead>
+                <tr class="bg-emerald-950/[0.04] border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                  <th class="py-1.5 px-2 text-center whitespace-nowrap">No</th>
+                  <th class="py-1.5 px-2 whitespace-nowrap">No. Tes</th>
+                  <th class="py-1.5 px-2 min-w-[200px]">Nama Santri</th>
+                  <th class="py-1.5 px-1.5 text-center whitespace-nowrap">JK</th>
+                  <th class="py-1.5 px-2 whitespace-nowrap">Jenjang</th>
+                  <th class="py-1.5 px-2 min-w-[180px]">Asal Sekolah &amp; Kota</th>
+                  <th class="py-1.5 px-2 min-w-[100px]">Hafalan</th>
+                  <th class="py-1.5 px-2 text-center whitespace-nowrap">Al-Qur'an</th>
+                  <th class="py-1.5 px-2 text-center whitespace-nowrap">Wawancara</th>
+                  <th class="py-1.5 px-2 text-center whitespace-nowrap">B. Arab</th>
+                  <th class="py-1.5 px-2 text-center whitespace-nowrap">Ujian Tulis</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-slate-200/70 text-[11px] leading-tight">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- GRID CARD VIEW -->
+        <div id="gridViewContainer" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+          <div class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+            <i data-lucide="search-x" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">Tidak ada data yang cocok dengan kata kunci/filter tersebut</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+          <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition">
+            Reset Semua Filter
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: ANALYTICS VIEW -->
+      <section id="analyticsSection" class="hidden space-y-4">
+        <!-- Distribution Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif text-base font-bold text-slate-800">Distribusi Pendaftar (89 Santri)</h3>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Data PSB</span>
+            </div>
+            <div id="chartDemografi" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif text-base font-bold text-slate-800">Sebaran Rekomendasi Hasil Tes</h3>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">Sinkronisasi Tes</span>
+            </div>
+            <div id="chartRekomendasi" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: UNTESTED STUDENTS MONITORING VIEW -->
+      <section id="untestedSection" class="hidden space-y-4">
+        <!-- 7 UNTESTED STUDENTS MONITORING TABLE -->
+        <div class="bg-white rounded-2xl shadow-sm border border-rose-200/80 overflow-hidden">
+          <div class="bg-rose-50/70 px-4 py-3 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 id="untestedHeading" class="font-serif text-sm sm:text-base font-bold text-rose-950">Monitoring 7 Pendaftar Belum Mengikuti Tes</h3>
+                <p class="text-xs text-rose-700">Hubungi orang tua/wali langsung melalui WhatsApp untuk konfirmasi jadwal tes susulan.</p>
+              </div>
+            </div>
+            <span id="untestedBadgeCount" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white self-start sm:self-center">7 Santri</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-2.5 px-4">No. Pendaftaran</th>
+                  <th class="py-2.5 px-3">Nama Santri</th>
+                  <th class="py-2.5 px-3">Jenjang &amp; Minat</th>
+                  <th class="py-2.5 px-3">Jalur / Kota</th>
+                  <th class="py-2.5 px-3">Orang Tua</th>
+                  <th class="py-2.5 px-4 text-right">Kontak WA Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="untestedTableBody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-5">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <p class="font-medium text-slate-600">Panitia PSB TMI Annajah — TA 2027/2028 Gelombang 2</p>
+        <p id="footerSummary">Total 89 Data Tersinkronisasi · 82 Al-Qur'an · 82 Wawancara · 13 Bahasa Arab (MA)</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- STUDENT PROFILE & REPORT MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3 overflow-y-auto">
+    <div id="profileModalContent" class="bg-white w-full max-w-5xl max-h-[95vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden my-auto">
+      <!-- Modal Header (Screen) -->
+      <div class="no-print bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div id="modalAvatar" class="w-9 h-9 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center font-serif font-bold text-sm text-amber-200 shrink-0">
+            AB
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="modalNoTes" class="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/25 text-amber-200">2728-1-000</span>
+              <span id="modalJenjangBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-white/20 text-white">MTs</span>
+              <span id="modalStatusTesBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-100">Sudah Tes</span>
+            </div>
+            <h2 id="modalNama" class="font-serif text-base sm:text-lg font-bold text-white mt-0.5 leading-tight">Nama Calon Santri</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openEditModal(activeStudent?.id)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition" title="Edit data santri">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Edit</span>
+          </button>
+          <button onclick="openDeleteModal(activeStudent?.id)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/90 hover:bg-rose-700 text-white shadow-sm transition" title="Hapus data santri">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Hapus</span>
+          </button>
+          <button onclick="printProfile()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Cetak / PDF</span>
+          </button>
+          <button onclick="closeProfileModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Tutup">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Formal Print Header (Print Only) -->
+      <div class="print-only border-b-2 border-emerald-900 pb-3 mb-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-emerald-800">Pondok Pesantren Hidayatunnajah · TMI Annajah</p>
+            <h1 class="font-serif text-xl font-bold text-slate-900 mt-0.5">LAPORAN PROFIL &amp; HASIL SELEKSI PSB</h1>
+            <p class="text-xs text-slate-600">Tahun Ajaran 2027/2028 · Gelombang 2</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-slate-500">Nomor Pendaftaran / Tes</p>
+            <p id="printNoTes" class="text-base font-mono font-bold text-emerald-900"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Tab Switcher (Screen) -->
+      <div class="no-print bg-slate-50 border-b border-slate-200 px-4 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0">
+        <button onclick="switchModalTab('all')" data-mtab="all" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap bg-emerald-800 text-white">
+          Semua Ringkasan
+        </button>
+        <button onclick="switchModalTab('biodata')" data-mtab="biodata" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70">
+          1. Biodata &amp; Ortu
+        </button>
+        <button onclick="switchModalTab('quran')" data-mtab="quran" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70">
+          2. Tes Al-Qur'an
+        </button>
+        <button onclick="switchModalTab('wawancara')" data-mtab="wawancara" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70">
+          3. Tes Wawancara
+        </button>
+        <button onclick="switchModalTab('arab')" data-mtab="arab" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70">
+          4. Bahasa Arab (MA)
+        </button>
+        <button onclick="switchModalTab('tulis')" data-mtab="tulis" class="modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70">
+          5. Ujian Tulis
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="modalBody" class="p-3 sm:p-4 overflow-y-auto space-y-2.5 flex-1 bg-slate-50/40">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- CRUD MODAL: CREATE & EDIT STUDENT -->
+  <div id="crudModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3 overflow-y-auto">
+    <div class="bg-white w-full max-w-4xl max-h-[95vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-[#064E3B] to-[#047857] text-white px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center">
+            <i data-lucide="file-pen-line" class="w-4 h-4 text-amber-300"></i>
+          </div>
+          <div>
+            <h2 id="crudModalTitle" class="font-serif text-sm sm:text-base font-bold text-white leading-tight">Tambah Calon Santri Baru</h2>
+            <p class="text-[11px] text-emerald-100/90 leading-tight">Lengkapi biodata pendaftaran dan hasil tes (opsional).</p>
+          </div>
+        </div>
+        <button onclick="closeCrudModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="crudForm" onsubmit="handleCrudSubmit(event)" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 bg-slate-50/50 text-xs">
+        <input type="hidden" id="crudMode" value="create">
+        <input type="hidden" id="crudOriginalId" value="">
+
+        <!-- Validation Error Banner -->
+        <div id="crudErrorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 rounded-lg text-xs font-semibold"></div>
+
+        <!-- SECTION 1: BIODATA PSB -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2.5">
+          <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 border-b border-slate-100 pb-1.5 flex items-center gap-1.5">
+            <i data-lucide="user-round" class="w-3.5 h-3.5 text-emerald-700"></i>
+            1. Biodata Pendaftaran PSB
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">No. Pendaftaran / Tes *</label>
+              <input id="f_id" type="text" required placeholder="2728-1-258" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30 font-mono">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Lengkap Santri *</label>
+              <input id="f_nama" type="text" required placeholder="Nama lengkap calon santri" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Jenis Kelamin *</label>
+              <select id="f_jk" required class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                <option value="L">Laki-laki (L)</option>
+                <option value="P">Perempuan (P)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Jenjang &amp; Peminatan *</label>
+              <select id="f_jenjangDetail" required class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                <option value="MTS - Reguler">MTS - Reguler</option>
+                <option value="MTS - Tahfidz">MTS - Tahfidz</option>
+                <option value="MA - Reguler">MA - Reguler</option>
+                <option value="MA - Tahfidz">MA - Tahfidz</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Status Pendaftar</label>
+              <select id="f_statusDaftar" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                <option value="Reguler">Reguler</option>
+                <option value="KBHN">KBHN</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Jalur Pendaftaran</label>
+              <select id="f_jalurDaftar" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                <option value="Online">Online</option>
+                <option value="Offline">Offline</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Tgl Pendaftaran</label>
+              <input id="f_tglDaftar" type="text" placeholder="MM/DD/YYYY HH:MM:SS" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Tempat Lahir</label>
+              <input id="f_tempatLahir" type="text" placeholder="Bekasi" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Tanggal Lahir</label>
+              <input id="f_tglLahir" type="text" placeholder="MM/DD/YYYY" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Sekolah Asal</label>
+              <input id="f_sekolahAsal" type="text" placeholder="Nama SD/MI/SMP/MTs asal" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Wilayah</label>
+              <select id="f_wilayah" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                <option value="Pulau Jawa">Pulau Jawa</option>
+                <option value="Luar Jawa">Luar Jawa</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kota / Kabupaten</label>
+              <input id="f_kota" type="text" placeholder="Kabupaten Bekasi" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Rekomendasi / Sumber Info</label>
+              <input id="f_rekomendasiInfo" type="text" placeholder="Medsos / Teman / Alumni" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Ayah</label>
+              <input id="f_namaAyah" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">No. WA Ayah</label>
+              <input id="f_waAyah" type="text" placeholder="08xxxxxxxxxx" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Ibu</label>
+              <input id="f_namaIbu" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">No. WA Ibu</label>
+              <input id="f_waIbu" type="text" placeholder="08xxxxxxxxxx" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Pemilik Rekening</label>
+              <input id="f_pemilikRek" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Bukti Transfer / Keterangan</label>
+              <input id="f_buktiTransfer" type="text" placeholder="Link Drive atau Daftar Offline" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: TES AL-QUR'AN -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-700"></i>
+              2. Hasil Tes Al-Qur'an
+            </h3>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="f_hasQuran" type="checkbox" onchange="toggleTestSection('quran')" class="rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-[17px] font-semibold text-slate-700">Isi Data Tes Al-Qur'an</span>
+            </label>
+          </div>
+          <div id="sec_quran" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Peminatan Saat Tes</label>
+              <select id="f_q_peminatan" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+                <option value="Reguler">Reguler</option>
+                <option value="Tahfidz">Tahfidz</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Jumlah Hafalan</label>
+              <input id="f_q_hafalan" type="text" placeholder="Contoh: 2 juz (30,29)" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nilai Itqon (0-100)</label>
+              <input id="f_q_itqon" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nilai Tajwid (0-100)</label>
+              <input id="f_q_tajwid" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kesimpulan Tes</label>
+              <input id="f_q_kesimpulan" type="text" value="Lulus Tes" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Rekomendasi</label>
+              <select id="f_q_rekomendasi" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+                <option value="Kelas Reguler">Kelas Reguler</option>
+                <option value="Kelas Tahfidz">Kelas Tahfidz</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Penguji</label>
+              <input id="f_q_penguji" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Catatan Penguji Al-Qur'an</label>
+              <textarea id="f_q_catatan" rows="2" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: TES WAWANCARA -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="message-square-text" class="w-3.5 h-3.5 text-emerald-700"></i>
+              3. Hasil Tes Wawancara
+            </h3>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="f_hasWawancara" type="checkbox" onchange="toggleTestSection('wawancara')" class="rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-[17px] font-semibold text-slate-700">Isi Data Tes Wawancara</span>
+            </label>
+          </div>
+          <div id="sec_wawancara" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Tentang Keluarga</label>
+              <input id="f_w_keluarga" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Minat</label>
+              <input id="f_w_minat" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Motivasi</label>
+              <input id="f_w_motivasi" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Cita-cita</label>
+              <input id="f_w_citaCita" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Prestasi</label>
+              <input id="f_w_prestasi" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Sumber Info PSB</label>
+              <input id="f_w_infoPsb" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kesimpulan Tes</label>
+              <input id="f_w_kesimpulan" type="text" value="Lulus" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Penguji Wawancara</label>
+              <input id="f_w_penguji" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kepribadian / Akhlak</label>
+                <textarea id="f_w_akhlak" rows="2" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+              </div>
+              <div>
+                <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Keterangan Tambahan / Catatan Penguji</label>
+                <textarea id="f_w_catatan" rows="2" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: TES BAHASA ARAB (KHUSUS MA) -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="languages" class="w-3.5 h-3.5 text-emerald-700"></i>
+              4. Hasil Tes Bahasa Arab (MA)
+            </h3>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="f_hasArab" type="checkbox" onchange="toggleTestSection('arab')" class="rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-[17px] font-semibold text-slate-700">Isi Data Tes Bahasa Arab</span>
+            </label>
+          </div>
+          <div id="sec_arab" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Muhadatsah</label>
+              <input id="f_a_muhadatsah" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Qiroah</label>
+              <input id="f_a_qiroah" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Menjawab</label>
+              <input id="f_a_menjawab" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Fahmul Maqru'</label>
+              <input id="f_a_fahmul" type="number" min="0" max="100" value="75" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kesimpulan</label>
+              <input id="f_a_kesimpulan" type="text" value="Lulus" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Rekomendasi</label>
+              <select id="f_a_rekomendasi" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+                <option value="Masuk Kelas MA">Masuk Kelas MA</option>
+                <option value="Masuk Kelas IL">Masuk Kelas IL</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nama Penguji B. Arab</label>
+              <input id="f_a_penguji" type="text" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div class="col-span-2 sm:col-span-4">
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Catatan Penguji Bahasa Arab</label>
+              <textarea id="f_a_catatan" rows="2" class="w-full p-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: UJIAN TULIS (SKALA 0-100) -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-700"></i>
+              5. Hasil Ujian Tulis (Skala 0–100)
+            </h3>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="f_hasTulis" type="checkbox" onchange="toggleTestSection('tulis')" class="rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-[17px] font-semibold text-slate-700">Isi Data Ujian Tulis</span>
+            </label>
+          </div>
+          <div id="sec_tulis" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Skor Mentah</label>
+              <input id="f_t_mentah" type="number" min="0" max="900" value="540" oninput="syncTulisScale()" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Skor Maksimal</label>
+              <input id="f_t_maks" type="number" min="1" max="1000" value="900" oninput="syncTulisScale()" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Nilai (Skala 0–100)</label>
+              <input id="f_t_nilai" type="number" step="0.1" min="0" max="100" value="60.0" class="w-full h-8 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50/50 font-bold text-emerald-900 focus:bg-white">
+            </div>
+            <div>
+              <label class="block text-[15px] font-bold uppercase text-slate-600 mb-1">Kelas Asal (Input Ujian)</label>
+              <input id="f_t_kelas" type="text" placeholder="6 SD/MI" class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Footer Actions -->
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeCrudModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-200/70 hover:bg-slate-200 transition">
+            Batal
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span id="crudSubmitLabel">Simpan Data</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRMATION MODAL -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-5 text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+          <i data-lucide="trash-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-serif text-base font-bold text-slate-900">Hapus Data Calon Santri?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Anda yakin ingin menghapus data <strong id="deleteTargetName" class="text-slate-900"></strong> (<span id="deleteTargetId" class="font-mono text-emerald-800 font-semibold"></span>)? Tindakan ini akan menghapus seluruh data biodata dan hasil tes santri pada sesi ini.
+        </p>
+      </div>
+      <div class="bg-slate-50 px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition">
+          Batal
+        </button>
+        <button onclick="confirmDeleteStudent()" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">
+          Ya, Hapus Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toastText">Berhasil</span>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT & SYNCHRONIZED DATASETS -->
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED RAW DATASETS (100% COMPLETE FROM CONVERSATION)
+    // =========================================================================
+
+    const RAW_PSB_CSV = `No,No Pendaftaran,Tgl Pendaftaran,Nama Santri,Tempat Lahir,Tgl Lahir,JK,Sekolah Asal,Jenjang,Wilayah,Kota/Kabupaten,Rekomendasi,Nama Ayah,Nama Ibu,No WA Ayah,No WA Ibu,Nama Pemilik Rekening,Bukti Transfer,Jenjang Utama,Gel,Status,Datar
+1,2728-1-146,10/06/2026 14:29:43,Muhammad Rizal Akbar,Bekasi,10/04/2014,L,SDN SUKAHURIP 02,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Muhammad Ashari,Rinah Nurhasanah,085892731006,085691697143,,Daftar Offline,MTS,2,Reguler,Offline
+2,2728-1-148,10/07/2026 21:04:16,Malika Zahra Assyifa,Tangerang,11/11/2011,P,SMPIT AL ITQON,MA - Tahfidz,Pulau Jawa,Kabupaten tangerang provinsi banten,seseorang,Saoki,Yuniar Khaini,085399565700,085779802881,Muthia sarah aufa (seabank),https://drive.google.com/open?id=1fHIEHAce21cqAKMmWL_WM8UCgwvreufb,MA,2,Reguler,Online
+3,2728-1-147,10/08/2026 10:02:18,Umair Sulaiman,Bekasi,12/29/2014,L,SDI ANNAJAH,MTS - Tahfidz,Pulau Jawa,KABUPATEN BEKASI,-,Dede Sulaiman,Dinda Herdiyani,085695157945,085135545166,,Daftar Offline,MTS,2,KBHN,Offline
+4,2728-1-150,10/10/2026 14:58:37,HAIDAR,Jakarta,04/24/2014,L,SDIT NURUL HIKMAH,MTS - Reguler,Pulau Jawa,Jakarta Timur,2 kakanya di hidayatunnajah,Muhammad Ridho,Dalilah,081380058098,085210033949,Sumayyah (BSI),https://drive.google.com/open?id=1iWoyno4s6GEN7n-pqBwNVPHsqs-cwf-z,MTS,2,Reguler,Online
+5,2728-1-151,10/12/2026 08:23:18,Kaisa Zhaafirah Afwa,Brebes,06/03/2014,P,SDI ASSALAF Tahfidzul Quran,MTS - Tahfidz,Pulau Jawa,Tangerang Selatan (domisili) ,medsos,Dede Santoso,Dini Arfiyati,085742858481,087719381919,"Dede santoso, BRI",https://drive.google.com/open?id=1BIUkYV8BR7E3-Rz3NQCgB9ZOaGv3PR_w,MTS,2,Reguler,Online
+6,2728-1-152,10/12/2026 09:42:45,Ubaidillah,Bekasi,01/24/2015,L,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Udin baharudin,Husnul Fikria,082261085292,085881371020,,Daftar Offline,MTS,2,KBHN,Offline
+7,2728-1-153,10/14/2026 08:21:56,Aissyafitri Dwi Andini,Jakarta,06/21/2011,P,SMP Widya Duta,MA - Tahfidz,Pulau Jawa,Bekasi kota,Medsos,Edi Rohanedi,Ernawati,081919186276,081288588630,Ernawati (bca) ,https://drive.google.com/open?id=1uhY1Rw7XTr9RJuo6jlKraVXSqTco3g0v,MA,2,Reguler,Online
+8,2728-1-154,10/14/2026 18:06:57,Zamiruddunya Ali Syababuljinan,Bekasi,01/20/2015,L,SDIT Insan Taqwa,MTS - Reguler,Pulau Jawa,Bekasi,Kakak nya disana,Andi Ristiyanto,Sri Marlina,081293536707,081289988060,Andi Ristiyanto (CIMB niaga) ,https://drive.google.com/open?id=1jYopQ_e7E3mnsWaK1KTW50-3vYJ3dOQg,MTS,2,Reguler,Online
+9,2728-1-155,10/14/2026 18:58:26,Muhammad Rizqi Ramadhan ,Lirik,08/06/2011,L,Pondok Pesantren Menara Al-Qur'an ,MA - Tahfidz,Pulau Jawa,Kab. Karawang ,Rekomendasi dari seseorang ,Kikin Asikin ,Asih Kusumo Wati,085375389811,082283201713,Kikin Asikin (BSI),https://drive.google.com/open?id=1l7_QZBzUsuqtPRk-yAiB7fpJ_bRip2ld,MA,2,Reguler,Online
+10,2728-1-156,10/18/2026 10:06:47,Sahlah Humaira,Bekasi,03/01/2015,P,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Ahmad Sahid,Eti Rahmawati,085772629723,081296804002,,Daftar Offline,MTS,2,KBHN,Offline
+11,2728-1-157,10/18/2026 10:31:09,Nafla Syakira Myesha Putri,Boyolali,02/03/2015,P,SD QT NURUL ISLAM,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Wardiyono,Parkhatun,08561034034,0895375686349,,Daftar Offline,MTS,2,Reguler,Offline
+12,2728-1-158,10/18/2026 10:34:56,Mahira Hasna Kamila,Subang,04/19/2014,P,SD QT NURUL ISLAM,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,Sosmed & Teman,Herlan Aprilandi,Sinta Dewi Lestari,081212716342,082112506073,,Daftar Offline,MTS,2,Reguler,Offline
+13,2728-1-159,10/18/2026 10:59:49,Ahmad Ammar Fawwaz,Bekasi,11/06/2014,L,MI PINK 03,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Abdul Chalim,Fitri f,081807412345,089525417314,,Daftar Offline,MTS,2,Reguler,Offline
+14,2728-1-160,10/18/2026 11:27:34,Abizhar Fuady Kareem,Bekasi,04/09/2015,L,AL-WIDAN 12 ISLAMIC SCHOOL,MTS - Tahfidz,Pulau Jawa,KABUPATEN BEKASI,-INSTAGRAM,Rizkan Deni,Samira Salis,085695122026,085691195519,,Daftar Offline,MTS,2,Reguler,Offline
+15,2728-1-162,10/21/2026 20:20:26,MUHAMMAD YAZID ALBAIHAQY,Bekasi,09/30/2014,L,SDIT ALBASHIIRAH,MTS - Reguler,Pulau Jawa,Kab Karawang,Dr teman kerja ayah,NUR CHOLIS,FITRIANA,085312956629,081296051913,NUR CHOLIS (BSI),https://drive.google.com/open?id=1oH00uH6CS4qjKHPzyvD_CvpA-h3oPrXV,MTS,2,Reguler,Online
+16,2728-1-163,10/25/2026 08:10:38,Muhammad Akma Syafiq Raqilla,Bekasi,08/29/2014,L,UBK Umar Bin Khatab Thayyibah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Supriyanto,Supatmi,085779601547,087825760759,,Daftar Offline,MTS,2,Reguler,Offline
+17,2728-1-164,10/25/2026 10:12:34,Hafshoh,Cirebon,02/25/2015,P,SDIT ANNAJAH,MTS - Tahfidz,Pulau Jawa,KABUPATEN BEKASI,-,Basuni,Siti Nurul F,081511484570,081511484570,,Daftar Offline,MTS,2,KBHN,Offline
+18,2728-1-165,10/25/2026 10:44:36,Ahmad Fairuz ismail,Bekasi,12/05/2014,L,MD Tarbiatul wildan,MTS - Tahfidz,Pulau Jawa,Bekasi,Rekomendasi dari wali santri atas nama Agus sanali,Ismail,Dahlia,085659814481,082249554323,Ismail (BSI),https://drive.google.com/open?id=1tOhMmLACsm0-Y416RQ16ovvAOZZLxfTY,MTS,2,Reguler,Online
+19,2728-1-166,10/25/2026 15:54:00,Daffa Arkan Attarahman ,Bekasi,05/19/2014,L,SDIT al Arabi ,MTS - Reguler,Pulau Jawa,Kabupaten Bekasi ,Medsos,Firman Muttaqo ,Siti Widayanti ,081389667816,085283038422,Siti Widayanti (BSI),https://drive.google.com/open?id=1PxrGxDgFSDahujNmm43iIS8FfVPlNLus,MTS,2,Reguler,Online
+20,2728-1-167,10/25/2026 19:11:57,CHAYRA FAJARINA KUSMAN,SAROLANGUN,02/09/2012,P,SMPTQ SALSABILA REJANG LEBONG,MA - Reguler,Pulau Jawa,BENGKULU SELATAN ,ABU NAILA,BERLIAN,SEPTRIATI,081274854546,085269663338,SEPTRIATI (BSI),https://drive.google.com/open?id=18QYuf_X83pU6wWfsopn1Bjbmc66xKwkW,MA,2,Reguler,Online
+21,2728-1-168,10/26/2026 09:39:26,Hasna Humaira,Karawang,07/16/2014,P,SDIT Al Jannah,MTS - Reguler,Pulau Jawa,Karawang,Teman,Eko Supriyanto,Lilik Pujiastuti,085780822282,085691457384,Eko supriyanto (bsi) ,https://drive.google.com/open?id=1DLyN_7rELyUz5y3uiNiLZWy1LqsBUCkj,MTS,2,Reguler,Online
+22,2728-1-169,11/01/2026 10:42:12,Iffa Najmatul Uzwa,Karawang,02/14/2014,P,Ustadzah Mega,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,,Fachrul Rozi,Mega Hikmawati,0881024299369,0881024299369,,Daftar Offline,MTS,2,Reguler,Offline
+23,2728-1-175,11/01/2026 10:47:48,Sheza Ayudia Shabira,Bekasi,07/15/2014,P,SDIT Al Bashiirah,MTS - Reguler,Pulau Jawa,Kab Karwang Jawa Barat,Guru Sekolah,Agus Farizal,Laila Heni,081398484126,087781228160,Agus Farizal (BCA),https://drive.google.com/open?id=18495RABNbBnKc3t4IhKSsEhI4I8GKY0Q,MTS,2,Reguler,Online
+24,2728-1-171,11/01/2026 13:53:35,Kholid Abdurahman,Bekasi,04/04/2014,L,SDIT Annajah,MTS - Tahfidz,Pulau Jawa,Bekasi,-,Tur Utomo,Dewi Lestari,085697804820,085697804820,,Daftar Offline,MTS,2,KBHN,Offline
+25,2728-1-172,11/01/2026 14:29:08,Syaqilla Azzahra Baskoro,Jakarta,06/15/2015,P,SDIT Gema Insan Mandiri,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Dwi Baskoro,Lussy Setyorini,081315112888,081317325205,,Daftar Offline,MTS,2,Reguler,Offline
+26,2728-1-176,11/02/2026 10:56:12,Adzkia Lulu Mumtazah,Bekasi,07/04/2014,P,SDIT Annajah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Asep Bagir,Ayu Ashari,085779702475,085779702475,,Daftar Offline,MTS,2,Reguler,Offline
+27,2728-1-178,11/02/2026 11:19:54,Akmal Naqib Dewanto,Purworejo,08/03/2014,L,SD IT ANNAJAH,MTS - Reguler,Pulau Jawa,"Kab.Bekasi, Waringin Jaya",Ust. Yoga dan Medsos,Kuswantoro ,Diana Nur Fitasari,08129823667,085283109161,Kuswantoro (BCA),https://drive.google.com/open?id=1uORDhUGTnzQJ2UM1Gp_Tk3ce6hVb23ZV,MTS,2,Reguler,Online
+28,2728-1-177,11/02/2026 11:58:27,Ayu Nur Habibah,Bekasi,01/01/2014,P,SDIT Annajah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,-,Risma,085214921686,085214921686,,Daftar Offline,MTS,2,KBHN,Offline
+29,2728-1-179,11/02/2026 21:00:00,Abdul Rasyid,Bekasi,10/06/2014,L,SDIT Al Kayyisah,MTS - Reguler,Pulau Jawa,Kab.Bekasi,Rekomdasi dari teman,NANANG SUDIANA,Kokom komalasari,08138986302,087776990999,Kokom komalasari (mandiri),https://drive.google.com/open?id=1qP2JZKmCSdxgffnTMkCyXcm1oi8aiw46,MTS,2,Reguler,Online
+30,2728-1-180,11/03/2026 07:10:48,Haidar Ahmad Syathir,Karawang,11/25/2011,L,SMPI Ar-Risalah,MA - Tahfidz,Pulau Jawa,Kab. Karawang,Rekomendasi dari seseorang,Yuyu Wahyudin,Erni Setiawati,085213414441,089506601816,Yuyu Wahyudin (mandiri),https://drive.google.com/open?id=1wffqUqQ1vEZc3daX7-BIt6Fk3c5DEtOa,MA,2,Reguler,Online
+31,2728-1-181,11/03/2026 08:44:10,Abiyu Arzyarakha Bimasakti,Cilacap,12/04/2014,L,SD Muhammadiyah Ngadiwinatan Yogyakarta,MTS - Reguler,Pulau Jawa,Yogyakarta,Dari keluarga,Endang Sutisna,Devi Malichah,081282903833,081227070007,Devi Malichah (Mandiri),https://drive.google.com/open?id=13fJwVht-NXNpGX0LSlxhia6JcuoyjFlG,MTS,2,Reguler,Online
+32,2728-1-182,11/03/2026 11:23:44,Sri Wulandari,Bekasi,09/18/2014,P,SDIT Annajah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Abdul Muid,Sunariah,085811225220,,,,MTS,2,KBHN,Offline
+33,2728-1-183,11/03/2026 21:42:36,Alika Askha Kaluna,Tanjung Karang ,06/20/2012,P,Pondok pesantren Subulussalam ,MA - Tahfidz,Luar Jawa,"Lampung Selatan, Lampung ",Medsos ,Fery Saputra ,Sunarsih,081366800075,081366800075,Sunarsih (BCA),https://drive.google.com/open?id=11RIehM_xGkx3tqmHTJqOJEIu0V1cCrMZ,MA,2,Reguler,Online
+34,2728-1-184,11/05/2026 06:24:26,AMMAR SYAFIQ,Karawang,07/29/2015,L,SDIT ALKAUTSAR,MTS - Reguler,Pulau Jawa,Karawang,Medsos,Sukarma,Siti hardianti,08561484472,085813181084,Sukarma (BSI),https://drive.google.com/open?id=1A2308d2L-LVyH16qVdEYMSIBzO-jLW6z,MTS,2,Reguler,Online
+35,2728-1-185,11/05/2026 07:49:19,Nasywa Kamilia Tsani,Bekasi,09/20/2014,P,Sd islam Salman Alfarisi Rawalumbu Bekasi,MTS - Reguler,Pulau Jawa,Bekasi Kota,Beberapa teman yang anaknya sedang mondok di HN,Kuntoro,Nyai Syahidah,081281324767,085692639770,Nyai Syahidah (Muamalat) ,https://drive.google.com/open?id=1w35P8VOcYW0NQktXvtTfRnLdBJhZZRkX,MTS,2,Reguler,Online
+36,2728-1-186,11/06/2026 13:47:27,Fatih Abdullah,Bekasi,09/29/2014,L,MI Ar Rohman,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Nurhanudin,Siti Aisyah,085773442446,085887480780,,Daftar Offline,MTS,2,Reguler,Offline
+37,2728-1-187,11/07/2026 10:55:57,Harits Ahmad Abdurrohman,Karawang,09/18/2014,L,SDI Sahabat Ilmu Karawang,MTS - Reguler,Pulau Jawa,KABUPATEN KARAWANG,Ustdaz Sahl,Dwianto Nugroho,Dwi Purwaningsih,081380607491,081912466483,,Daftar Offline,MTS,2,Reguler,Offline
+38,2728-1-188,11/07/2026 10:58:01,Hammam Muhammad Abdulloh,Karawang,09/18/2014,L,SDI Sahabat Ilmu Karawang,MTS - Reguler,Pulau Jawa,KABUPATEN KARAWANG,Ustdaz Sahl,Dwianto Nugroho,Dwi Purwaningsih,081380607491,081912466483,,Daftar Offline,MTS,2,Reguler,Offline
+39,2728-1-189,11/07/2026 16:42:47,Hanif Altamis,Jakarta,10/01/2011,L,SMP MAFAZA,MA - Reguler,Pulau Jawa,KABUPATEN BEKASI,Google,Ahsan Pasinringi,Nurlaila,081383505844,081387011184,,Daftar Offline,MA,2,Reguler,Offline
+40,2728-1-190,11/07/2026 16:57:38,Muhammad Tito Al Azzam,Grobogan,12/08/2014,L,MIT Attaqwa 01 Ujung Harapan Bekasi,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,Tetangga,Darto,Pujiyati,081914243142,085781180336,,Daftar Offline,MTS,2,Reguler,Offline
+41,2728-1-191,11/08/2026 15:49:08,Abid Uwais Pranaja,Bekasi,04/14/2015,L,SDIT UTSMAN BIN AFFAN,MTS - Reguler,Pulau Jawa,Bekasi,Sepupu,Sadimin,Dwi marlina,081294638718,08888463339,Dwi Marlina bank permata,https://drive.google.com/open?id=1Z1VBqs2wgDw-at5jsTcWl1JlJcY8t5-5,MTS,2,Reguler,Online
+42,2728-1-192,11/09/2026 09:06:37,Naura Putri Haerunisa,Karawang,02/04/2014,P,SDQT Nurul Islam,MTS - Reguler,Pulau Jawa,KABUPATEN KARAWANG,Umi Hilya,Haerul Anwar,Rosmayantin,0895359731946,083877040512,,Daftar Offline,MTS,2,Reguler,Offline
+43,2728-1-194,11/09/2026 12:25:48,Muhammad Ridho Radin ,Jakarta ,12/25/2014,L,Pesantren Al I'tishom ,MTS - Reguler,Pulau Jawa,Kab. Bekasi ,Medsos ,Risyanto ,Sumiyati Al Rosmiyati ,08111951616,081311908778,Risyanto (BSI),https://drive.google.com/open?id=1Q9O-fUdFLbsSQQzcIch4cTneEjUX3GRc,MTS,2,Reguler,Online
+44,2728-1-193,11/09/2026 14:12:03,Kafka Deant Arrafif,Tanjung Agung,10/06/2014,L,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Suwanto,Desi Ardiyanti,085777456026,085714329800,,Daftar Offline,MTS,2,Reguler,Offline
+45,2728-1-195,11/10/2026 13:45:36,Musa,Bekasi ,04/06/2014,L,SDI Abais,MTS - Reguler,Pulau Jawa,Bekasi ,Teman,Abdul karim ,Diah Retno Ambarsari ,088213735629,087872615229,Diah Retno Ambarsari (Muamalat),https://drive.google.com/open?id=1WOgyXXuJ3Ed2_NRpuJbdDQjRLlNiLp-P,MTS,2,Reguler,Online
+46,2728-1-196,11/10/2026 20:24:00,Cinta Adzkiya Nurliza ,Karawang ,05/18/2012,P,AR RISALAH AL ATSARI,MA - Tahfidz,Pulau Jawa,Cikampek kabupaten Karawang ,Dari ustadzah Alfi guru tahsin ibunya,Lili jamhari ,Nunung Nurhayati ,081574789139,085887356788,Lili Jamhari (BRI),https://drive.google.com/open?id=1SAPrsoSoX2mHpIYV9sS6sr5KLsDGxZLA,MA,2,Reguler,Online
+47,2728-1-197,11/11/2026 10:17:24,Ratu Azzahra Tania Yasyah,Lahat,10/12/2015,P,SD NEGRI 10 lahat,MTS - Reguler,Luar Jawa,"Kab.lahat,lahat kota (sumatra selatan)",Medsos,Agus Nurmansyah,Yayu,081227882714,0818275493,Yayu (BCA),https://drive.google.com/open?id=1F0ZrLfVeOrLoAri5BRW60ya8HXnpdplz,MTS,2,Reguler,Online
+48,2728-1-198,11/14/2026 11:38:30,Marwah Karimatunnisa,Bekasi,10/17/2014,P,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Zarkasih,Aridah Salma,085624385802,081519699831,,Daftar Offline,MTS,2,KBHN,Offline
+49,2728-1-199,11/14/2026 11:41:01,Shafa Wardatunnisa,Bekasi,10/17/2014,P,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Zarkasih,Aridah Salma,085624385802,081519699831,,Daftar Offline,MTS,2,KBHN,Offline
+50,2728-1-200,11/15/2026 00:43:25,AFIFA RAMDHANI RACHMAN,BOGOR,07/30/2011,P,Ma'had Adab Tuhfatunnisa,MA - Reguler,Pulau Jawa,KAB. BOGOR,MEDSOS,KABUL DEDI SUTRISNO,UMI ZULAIHA,081284574024,081318696033,UMI ZULAIHA,https://drive.google.com/open?id=1BZlLIAwkwV8OKZ3eJ3eMulw4n_bBueuO,MA,2,Reguler,Online
+51,2728-1-201,11/15/2026 08:56:54,Abdullah,Bekasi,01/22/2014,L,SD AL ANSAR,MTS - Tahfidz,Pulau Jawa,KABUPATEN BEKASI,-,Nur Iwan,Faidah,085782287266,085782287266,,Daftar Offline,MTS,2,Reguler,Offline
+52,2728-1-202,11/17/2026 06:51:38,Alyah Jazila Umar,Tidore,09/16/2014,P,MIS HARISUL KHAIRAAT OME,MTS - Reguler,Luar Jawa,Kota Tidore Kepulauan,,"Umar Abdullah, S.Pd","Nurani Ilyas, S.Pd",08114330078,081245827204,Umar Abdullah (BSI),https://drive.google.com/open?id=1R9rPJyLSxJFVsTbj9Mzc7_ANK9f8REW4,MTS,2,Reguler,Online
+53,2728-1-213,11/21/2026 14:24:07,Nizam Alghifari Zakaria,Karawang,11/12/2014,L,SDIT Mentari Ilmu Karawang,MTS - Reguler,Pulau Jawa,KABUPATEN KARAWANG,Kakaknya (Azzam),Jaja Zakaria,Maya Puspitasari,081270902462,081270902462,,Daftar Offline,MTS,2,Reguler,Offline
+54,2728-1-214,11/21/2026 17:02:54,Yumna Fariha Syakira,Bogor,05/26/2014,P,SDIT Cahaya Sunnah,MTS - Reguler,Pulau Jawa,KABUPATEN BOGOR,kakak kelas,Kurnia Prima D.A,Lisma Rosana,081359245717,085811558919,,Daftar Offline,MTS,2,Reguler,Offline
+55,2728-1-215,11/21/2026 21:21:46,Queensha Kalila Rifda Sanjaya ,Bekasi,03/31/2014,P,MI Al Muslimin,MTS - Reguler,Pulau Jawa,Kab. Bekasi,Tetangga,Gerry Sanjaya,Eneng Monika,085776665313,085716599088,Gerry Sanjaya (BCA) ,https://drive.google.com/open?id=1cr3eA7sJa_2X3aGOEbLLUVfDXzJvBSX6,MTS,2,Reguler,Online
+56,2728-1-216,11/21/2026 23:34:32,Tristan Yusuf Maulana,Purwakarta,03/04/2014,L,SD Rabbani Purwakarta,MTS - Reguler,Pulau Jawa,Kab. Purwakarta,Rekomendasi dari guru ngaji dan teman ngaji,Anton Kushartono,Selfyani Widya Yogawati,087820033133,087771524185,Anton Kushartono (BCA),https://drive.google.com/open?id=1OOwCNfXxxWYfxzE2q-isD5nTCNRxJ6hc,MTS,2,Reguler,Online
+57,2728-1-219,11/22/2026 11:43:10,Abdurrahman Ashim,Bekasi,06/22/2015,L,SDI Al Hilal,MTS - Tahfidz,Pulau Jawa,KABUPATEN BEKASI,Ust. Musabbih,Afdhal Haris,Nur Haura Yati,08128586468,081363011364,,Daftar Offline,MTS,2,Reguler,Offline
+58,2728-1-225,11/23/2026 09:48:24,Muhammad Yahsya Rabban Bandariji,Karawang,06/11/2013,L,Nurul Bayan,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Baban Bandariji,Fina Erfina,085692757021,085675934339,,Daftar Offline,MTS,2,Reguler,Offline
+59,2728-1-226,11/24/2026 08:43:11,ATIKA KAMILABILAH MARHAMAH ,Jakarta 31 oktober 2014,10/31/2014,P,MIS Nurul Muta'allimin 1 jaksel,MTS - Reguler,Pulau Jawa,"Kab Bekasi, Kota bekasi",Dari teman saudara dan sosial media,Rudi prionanda ,Ini Andreska,082125662499,087777145099,Rudiprionanda bank bca,https://drive.google.com/open?id=1Zu98zHxy7GdVX8bPI-ilWuTda_UaQEfJ,MTS,2,Reguler,Online
+60,2728-1-227,11/25/2026 05:17:29,Rafkha Abdullah Rudianto,Jakarta,08/28/2014,L,Sdi Abdurahman Bin Auf,MTS - Reguler,Pulau Jawa,Kab.Bekasi ,Kakanya sudah di HN,Rudianto,Anisa Saputri,081318510381,081318510381,Anisa saputri ( muamalat),https://drive.google.com/open?id=1PPH_KyaP64BvDfdToKJINtg5NXj5ctGE,MTS,2,Reguler,Online
+61,2728-1-228,11/26/2026 20:59:06,Zeba Azalea ,Jakarta ,04/16/2011,P,Al Wildan Islamic school 2 BekasÃ¬,MA - Reguler,Pulau Jawa,Bekasi Kota,KakakÂ² nya,Ivan Darmawan,Tri Haryanti,081213332983,081213830458,Tri Haryanti (Mandiri),https://drive.google.com/open?id=1rXpHSlZx1lnTzTjimxIfVF-dqLplA13C,MA,2,Reguler,Online
+62,2728-1-229,11/27/2026 07:19:07,Megha Annisa Dian Handayani ,Karawang ,04/04/2014,P,SDN 1 Warung Bambu Karawang Timur ,MTS - Reguler,Pulau Jawa,Karawang ,Temen ,Dian Saefudin ,Rita Wijayanti ,081298406673,081285757496,Dian Saefudin (permata),https://drive.google.com/open?id=1MOdoEIEsT2II77Mq6xG7kgcmjeS0Z0M8,MTS,2,Reguler,Online
+63,2728-1-231,11/27/2026 13:12:29,Adzra Khoirunnisa,Bekasi,01/25/2015,P,SD IT ANNAJAH,MTS - Tahfidz,Pulau Jawa,Kab Bekasi,Karena sekolah SD nya di SD ANNAJAH,Arif Widodo,Riswati,081212020369,082125170880,"Riswati (BSI),",https://drive.google.com/open?id=1k4cKJplgrj1JC11-oYkA_z1BA2LhPGd2,MTS,2,Reguler,Online
+64,2728-1-230,11/28/2026 08:52:15,Muhammad Fatih,Jakarta,06/26/2014,L,Tahfidz Baitul Huda,MTS - Reguler,Pulau Jawa,KOTA JAKARTA UTARA,-,Agus Wahyudi,Eka Setiyawati,085771291885,085714486101,,Daftar Offline,MTS,2,Reguler,Offline
+65,2728-1-232,11/29/2026 08:45:04,Agam Fathan Masruri,Karang Anyar,03/28/2015,L,SDIT Annajah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Masruri,Savitri,081287749050,085780339465,,Daftar Offline,MTS,2,Reguler,Offline
+66,2728-1-233,11/29/2026 10:16:13,Kenzie Pena Nurhadi,Bekasi,03/25/2026,L,SDIT Kasih Ibu,MTS - Reguler,Pulau Jawa,KABUPATEN KARAWANG,-,Nurhadi Rohman,Fajar Tri Mira,087804047180,087804047180,,Daftar Offline,MTS,2,Reguler,Offline
+67,2728-1-234,11/29/2026 13:06:58,Filzah Zahiyah Nazroh,Bekasi,08/08/2014,P,SDIT An Najma,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,-,Nazroni,Yeni Nursari,081218540854,081218541045,,Daftar Offline,MTS,2,Reguler,Offline
+68,2728-1-235,11/29/2026 14:50:41,Fahri Ramdhan Edlin,Jakarta,08/04/2011,L,Adzahabi Bogor,MA - Reguler,Pulau Jawa,KABUPATEN BEKASI,Medsos,Syefri Edy,Linda Fitriani,081283281730,081318895731,,Daftar Offline,MA,2,Reguler,Offline
+69,2728-1-237,11/30/2026 05:26:16,RIDHO APRILIO,MANADO,04/09/2015,L,SDIT HARAPAN BUNDA MANADO,MTS - Reguler,Luar Jawa,Kota manado,Dari wali santri,Sutisna,Deswita,081340116565,081340361194,Fitri rahmadani (bca),https://drive.google.com/open?id=1uDT0AsMLjShEbYXR5QmPhaQOWdHhPs4R,MTS,2,Reguler,Online
+70,2728-1-238,11/30/2026 07:01:38,Kabsya Nisa Adibah,Bekasi,10/17/2014,P,SDN KARYA MAKMUR II,MTS - Tahfidz,Pulau Jawa,Karawang,,Wartika,Susilwati,083870635262,083807593979,Wartika,https://drive.google.com/open?id=1mZ3-dEXsyG8Ph7NU-azDZBQiaPFrbaWS,MTS,2,Reguler,Online
+71,2728-1-236,11/30/2026 10:13:09,Musyaffa Haq Billah,Bekasi,11/23/2014,L,SDIT Annajah,MTS - Tahfidz,Pulau Jawa,KABUPATEN KARAWANG,-,Ahmad Makmuri,Iis Apriyani,085710168130,085813658177,,Daftar Offline,MTS,2,Reguler,Offline
+72,2728-1-239,11/30/2026 11:23:37,Vania Zahrana Bilqis Hana,Sidoarjo,12/27/2014,P,SDIT Al Munawarah,MTS - Reguler,Pulau Jawa,Kab. Bekasi,Saudara,M iqbal tawakal,Tantri dwi utami,085777698640,085880997752,"Tantri dwi utami, seabank",https://drive.google.com/open?id=1N5wPyMpSVkHwEKV4PnGCVfKSc5FIUHL7,MTS,2,Reguler,Online
+73,2728-1-240,11/30/2026 12:19:56,Daffa AL Gibbran Syahnov,Bekasi,11/14/2014,L,Sdit Insan Kamil 2,MTS - Reguler,Pulau Jawa,Bekasi,Info dari teman dan medsos,Ersan Syah,Alkok Asnawati,087833731358,087777891566,Ersan Syah (BNI),https://drive.google.com/open?id=1X3h8ZaSPtknjnt4sZ4JM2mxZcybBmO6e,MTS,2,Reguler,Online
+74,2728-1-241,11/30/2026 14:54:54,Rutab Sachio Tsaqib,Bekasi,12/31/2014,L,SDIT Anajah ,MTS - Reguler,Pulau Jawa,Kab bekasi,Gurunya ,Suhaedi,Ratna purnamasari,085781231359,085770114040,Suhaedi sh. Sea bank. ,https://drive.google.com/open?id=148LOLCstogVy1GILKOurkXf9Aeal-HSr,MTS,2,Reguler,Online
+75,2728-1-242,11/30/2026 15:04:07,Andi Rafansyah ,Lampung,05/12/2012,L,PPTQ IBNU UMAR,MA - Reguler,Luar Jawa,"Kab.tulang bawang,Lampung ",Andi Rahmadana ,Andi Ngandro,Andi Heryanti,081367893598,08212488407,Andi Rahmadana(BRI),https://drive.google.com/open?id=1SNFxLtgUsrrcUHU6pJ5sCeSIZH71RV3y,MA,2,Reguler,Online
+76,2728-1-243,12/01/2026 06:14:51,MUHAMMAD FAQIH REY ALTEZA,Bekasi,10/20/2011,L,Ponpes Rahmatika Al atsari,MA - Tahfidz,Pulau Jawa,Kab. Bekasi,Medsos,Bambang Irawan,Putut Probowati,087775550299,085717796481,Bambang Irawan (Mandiri) ,https://drive.google.com/open?id=12Zzd_yxgxOXqJi9TkeDLACilqrwaHtbN,MA,2,Reguler,Online
+77,2728-1-245,12/01/2026 10:49:48,HAFIZA KHAIRA LUBNA,Karawang,11/01/2014,P,SD IT ISTIQOMAH,MTS - Reguler,Pulau Jawa,"Klari, Karawang",dari seseorang,Teja Hudaya,Endah Sari Junaenah,081319009979,081319009980,Teja Hudaya (BJB),https://drive.google.com/open?id=1fQK0gQO5sh6EYq7ffDNC68WNkY0ez5xs,MTS,2,Reguler,Online
+78,2728-1-244,12/01/2026 11:26:11,Fadhilah Rahmatul Aliyah,Bekasi,06/27/2014,P,SDIT ANNAJAH,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,Pak Teguh Siswoyo,Iman,Atem,085899987029,085880914940,,Daftar Offline,MTS,2,Reguler,Offline
+79,2728-1-246,12/01/2026 20:17:13,Muhammad Jibril Hasyim,Jakarta,10/31/2014,L,SDIT Al Hafiz,MTS - Tahfidz,Pulau Jawa,"Kab,Bekasi",Kakaknya yang  sudah masuk HN jenjang MA(Akhwat),Mochamad Hasyim,Dini Oktavianti,085694429173,085890825788,Mochamad Hasyim (Mandiri),https://drive.google.com/open?id=1ls-wgdwB-u_YCgp8fn2JIwhWkBUiNJdB,MTS,2,Reguler,Online
+80,2728-1-247,12/02/2026 07:45:45,Mikail Putra Wildan Asahid ,Brebes,05/26/2014,L,MIN 19 Jakarta barat,MTS - Reguler,Pulau Jawa,Jakarta barat - DKI Jakarta,Internet,Agus Wildan Asahid ,Soidah,08987429441,089656632876,Agus wildan asahid (BCA),https://drive.google.com/open?id=1QQ35ethQ8gnY3UpEWrBz-mMGow8Dw7nV,MTS,2,Reguler,Online
+81,2728-1-249,12/02/2026 08:44:28,Hamizan Surya Al Khalifi,Bekasi,01/19/2015,L,SDIT Bunyan Indonesia,MTS - Tahfidz,Pulau Jawa,Bekasi,Instagram,Sugeng Marsono,Nukus Ria Rahmah Daniati,087881041200,083871908869,Nukus Ria Rahmah Daniati (BSI),https://drive.google.com/open?id=1KGQ4yZRGLtfucVJX-jv58ytqT5-GS4eN,MTS,2,Reguler,Online
+82,2728-1-250,12/03/2026 06:23:09,Andi Rifki Pawannaung,Lampung,03/03/2011,L,PPTQ IBNU UMAR,MA - Reguler,Luar Jawa,"Kab.Tulang Bawang, Lampung",Andi Rahmadana (kaka),Andi nganro,Andi heryanti,081367893598,081367893598,Andi Rahmadana (BRI),https://drive.google.com/open?id=1nnkzgijnKtYBIo-SCujergW9Fvg1bpDH,MA,2,Reguler,Online
+83,2728-1-251,12/04/2026 10:08:06,Elgibran Malik Awani,Bekasi,04/24/2015,L,SDIT Baitul Jihad,MTS - Tahfidz,Pulau Jawa,Bekasi Kota,Medsos,Kurniyawan,Karniti,082211508181,089637555253,BCA,https://drive.google.com/open?id=1z8DFWT94CRC3c2KnAFFPPmwH29dpzrzZ,MTS,2,Reguler,Online
+84,2728-1-252,12/04/2026 16:39:48,Salsabila Hasna Shafiya,Bekasi,07/16/2014,P,MI Attaqwa 14,MTS - Reguler,Pulau Jawa,Kab. Bekasi,Medsos,Teguh Surono ,Anita Hakim,0818875666,085782013505,Anita hakim (BNI ),https://drive.google.com/open?id=1zFW3zS97lLjBqABHOl1rzuRRc__FrZ6z,MTS,2,Reguler,Online
+85,2728-1-253,12/04/2026 21:27:17,Alifiandra Abdul Hamid ,Jakarta ,05/10/2014,L,MI Attaqwa Pomahan ,MTS - Reguler,Pulau Jawa,Jakarta Utara,Teman dan Medsos ,Kayrul Khamid ,Maya,087768121233,085762412312,Kayrul Khamid (BCA),https://drive.google.com/open?id=1YdzpRkpBwy9b68XaiF8eAg4BMhBqhc3l,MTS,2,Reguler,Online
+86,2728-1-254,12/05/2026 09:59:58,Kimberly Alexis Alicia,Karawang,12/06/2014,P,SDIT Annajah,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,Dari orang tua,Haetami,Atillah,08111567409,085287413389,,Daftar Offline,MTS,2,Reguler,Offline
+87,2728-1-256,12/05/2026 12:39:02,Fariz Naufal Rabbani,Wonogori,06/26/2014,L,PKBM TSMD cikampek dan ponpes tamamul minnah bengle karawang,MTS - Reguler,Pulau Jawa,Karawang,Medsos dan teman,Buqori muhajir,Wahyuni,085647875856,085762209407,Buqori muhajir (mandiri) ,https://drive.google.com/open?id=1ph4k6zJJeF81bU24mBJJ6t64LnVCx2MM,MTS,2,Reguler,Online
+88,2728-1-255,12/05/2026 14:21:53,Rizqi Akbar Alfarizi,Majalengka,08/01/2014,L,SDIT Assyifa,MTS - Reguler,Pulau Jawa,KABUPATEN BEKASI,Teman,Wahyu,Siti Nurlaela,089630681793,085691821828,,Daftar Offline,MTS,2,Reguler,Offline
+89,2728-1-257,12/05/2026 15:15:55,Maahirah Azzirly ,Jakarta ,09/12/2014,P,SDN RAWA BADAK 11 ,MTS - Tahfidz,Pulau Jawa,Jakarta Utara ,MEDSOS ,BUDI PURWANTO ,YURISKA OKTAVIANA ,081310005583,081322251990,BUDI PURWANTO ( BSI),https://drive.google.com/open?id=1tlNTdhrkxTgjlCdvg2sXNx2_ZPT6UTQX,MTS,2,Reguler,Online`;
+
+    const RAW_QURAN_CSV = `No,No. Tes,Nama Peserta,Gelombang PSB,Jenjang,Jenis Kelamin,Peminatan,Jumlah Hafalan,Nilai Itqon,Nilai Tajwid,Kesimpulan Tes,Rekomendasi,Catatan Penguji,Nama Penguji
+1,2728-1-233,Kenzie Pena Nurhadi,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,70,65,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+2,2728-1-231,Adzra Khoirunnisa,Gelombang 2,MTs,Perempuan,Tahfidz,2 Juz 18 halaman,90,90,Lulus Tes,Kelas Tahfidz,"Hafalan lancar
+Bacaan Qur'an juga tergolong sangat baik",Ustzh. Astari Hasna
+3,2728-1-244,Fadhilah Rahmatul Aliyah,Gelombang 2,MTs,Perempuan,Tahfidz,2 Juz,65,60,Lulus Tes,Kelas Reguler,Masih harus dilakukan pembinaan akan bacaan Al Qur'an nya yang masih bnyk kesalahan pada tajwid dan masih terbata,Ustzh. Astari Hasna
+4,2728-1-172,Syaqilla Azzahra Baskoro,Gelombang 2,MTs,Perempuan,Reguler,"2 juz (30,29)",80,80,Lulus Tes,Kelas Tahfidz,hafalan dan bacaan lumayan bagus,"Ustzh. Ida Royanti, S.Pd."
+5,2728-1-158,Mahira Hasna Kamila,Gelombang 2,MTs,Perempuan,Reguler,1 juz (30),76,70,Lulus Tes,Kelas Reguler,,"Ustzh. Ida Royanti, S.Pd."
+6,2728-1-214,Yumna Fariha Syakira,Gelombang 2,MTs,Perempuan,Tahfidz,"2 juz (30,29)",94,90,Lulus Tes,Kelas Tahfidz,"bacaan, hafalan dan tajwid sudah lumayan bagus","Ustzh. Ida Royanti, S.Pd."
+7,2728-1-236,Musyaffa Haq Billah,Gelombang 2,MTs,Laki-laki,Tahfidz,2 Juz,85,80,Lulus Tes,Kelas Tahfidz,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+8,2728-1-195,Musa,Gelombang 2,MTs,Laki-laki,Reguler,1 Juz (30),70,65,Lulus Tes,Kelas Reguler,Perlu latihan baca lagi di rumah,Ust. Gymnastiar
+9,2728-1-249,Hamizan Surya Al Khalifi,Gelombang 2,MTs,Laki-laki,Tahfidz,6 Juz (30-27) (1-3),80,75,Lulus Tes,Kelas Tahfidz,Ada beberapa kesalahan dalam bacaannya,Ust. Gymnastiar
+10,2728-1-215,Queensha Kalila Rifda Sanjaya,Gelombang 2,MTs,Perempuan,Reguler,"1 juz lebih ( 30, 29 al mulk : 19)",90,85,Lulus Tes,Kelas Tahfidz,"Bacaan : sudah bagus, perlu diperhatikan huruf Ø­ Ø´
+Tes Hafalan : Alhamdulillah lancar",Ustzh. Siti Sulastri Rodiah
+11,2728-1-148,Malika Zahra Assyifa,Gelombang 2,MA,Perempuan,Tahfidz,"1 juz lebih ( 30,29 ( Al mursalat - alqiyamah dan al mulk) surat pilihan ( yasin, al waqiah, ar rahman)",80,76,Lulus Tes,Kelas Reguler,"Bacaan :gunnah mash kurang, makhroj blm bgt tegas, panjang pendek blm stabil
+Tes Hafalan : lumayan, tapi harus byk murojaah.",Ustzh. Siti Sulastri Rodiah
+12,2728-1-159,Ahmad Ammar Fawwaz,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,90,90,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+13,2728-1-246,Muhammad Jibril Hasyim,Gelombang 2,MTs,Laki-laki,Tahfidz,1 juz,75,75,Lulus Tes,Kelas Tahfidz,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+14,2728-1-191,Abid Uwais Pranaja,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,85,80,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+15,2728-1-154,Zamiruddunya Ali Syababuljinan,Gelombang 2,MTs,Laki-laki,Reguler,-,75,60,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+16,2728-1-163,Muhammad Akma Syafiq Raqilla,Gelombang 2,MTs,Laki-laki,Reguler,2 juz,70,65,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+17,2728-1-225,Muhammad Yahsya Rabban Bandariji,Gelombang 2,MTs,Laki-laki,Reguler,-,90,82,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+18,2728-1-232,Agam Fathan Masruri,Gelombang 2,MTs,Laki-laki,Reguler,2 juz,70,70,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+19,2728-1-147,Umair Sulaiman,Gelombang 2,MTs,Laki-laki,Tahfidz,5 juz,90,88,Lulus Tes,Kelas Tahfidz,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+20,2728-1-193,Kafka Deant Arrafif,Gelombang 2,MTs,Laki-laki,Reguler,2 juz,85,85,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+21,2728-1-156,Sahlah Humaira,Gelombang 2,MTs,Perempuan,Tahfidz,"2,5 juz (30,29,28 belum selesai)",74,74,Lulus Tes,Kelas Tahfidz,KBHN,"Ustzh. Ida Royanti, S.Pd."
+22,2728-1-177,Ayu Nur Habibah,Gelombang 2,MTs,Perempuan,Reguler,2 juz,60,60,Lulus Tes,Kelas Reguler,masuk halaqah tahsin,"Ustzh. Ida Royanti, S.Pd."
+23,2728-1-157,Nafla Syakira Myesha Putri,Gelombang 2,MTs,Perempuan,Reguler,1 juz ( 30),60,60,Lulus Tes,Kelas Reguler,"Bacaan : beberapa tasydid belum jelas, bacaan mash terseret.
+Tes Hafalan : cukup, tapi masih perlu banyak murojaah",Ustzh. Siti Sulastri Rodiah
+24,2728-1-201,Abdullah,Gelombang 2,MTs,Laki-laki,Tahfidz,5 juz,90,88,Lulus Tes,Kelas Tahfidz,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+25,2728-1-230,Muhammad Fatih,Gelombang 2,MTs,Laki-laki,Reguler,2 juz,80,82,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+26,2728-1-241,Rutab sachio tsaqib,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,70,68,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+27,2728-1-198,Marwah Karimatunnisa,Gelombang 2,MTs,Perempuan,Reguler,1 juz ( 30),70,60,Lulus Tes,Kelas Reguler,"Bacaan : masih harus diperjelas lafazh dan tajwid
+Tes Hafalan : masih perlu banyak murojaah",Ustzh. Siti Sulastri Rodiah
+28,2728-1-228,Zeba Azalea,Gelombang 2,MA,Perempuan,Reguler,2 juz ( 30 &. 29),75,70,Lulus Tes,Kelas Reguler,"Bacaan : panjang pendek sedikit kurang stabil, huruf Ø¹ Ø· Ø´
+Tes Hafalan : masih perlu banyak murojaah",Ustzh. Siti Sulastri Rodiah
+29,2728-1-200,AFIFA RAMDHANI RACHMAN,Gelombang 2,MA,Perempuan,Reguler,Annaba' - At takwir,70,65,Lulus Tes,Kelas Reguler,Sebaiknya masuk ke kelas IL dlu untuk persiapan bahasa nya.,Ustzh. Astari Hasna
+30,2728-1-179,Abdul Rasyid,Gelombang 2,MTs,Laki-laki,Reguler,-,75,70,Lulus Tes,Kelas Reguler,,"Ust. Ali Mustofa, S.Kom, S.Pd."
+31,2728-1-196,Cinta adzkiya nurliza,Gelombang 2,MA,Perempuan,Tahfidz,4 juz ( 30-27),90,85,Lulus Tes,Kelas Tahfidz,"Bacaan : cukup, tinggal diperjelas lagi pelafalannya
+Tes Hafalan : lancar",Ustzh. Siti Sulastri Rodiah
+32,2728-1-182,Sri Wulandari,Gelombang 2,MTs,Perempuan,Reguler,1 juz ( 30),70,60,Lulus Tes,Kelas Reguler,"Bacaan : sudah cukup lancar, tapi belum bgtu tegas dan jelas
+Tes Hafalan : harus banyak murojaah",Ustzh. Siti Sulastri Rodiah
+33,2728-1-153,Aissyafitri Dwi Andini,Gelombang 2,MA,Perempuan,Reguler,Hanya surat surat pendek,70,70,Lulus Tes,Kelas Reguler,Disarankan masuk ke kelas IL untuk persiapan bahasa dan butuh banyak bimbingan dari segi adaptasi di pesantren,Ustzh. Astari Hasna
+34,2728-1-234,Filzah Zahiyah Nazroh,Gelombang 2,MTs,Perempuan,Reguler,1 juz (30),85,80,Lulus Tes,Kelas Tahfidz,"bacaan, tajwid dan hafalannya lumayan bagus","Ustzh. Ida Royanti, S.Pd."
+35,2728-1-171,Kholid Abdurahman,Gelombang 2,MTs,Laki-laki,Tahfidz,3 juz,70,70,Lulus Tes,Kelas Tahfidz,,"Ust. Mokhammad Ridlo, S.Pd."
+36,2728-1-245,HAFIZA KHAIRA LUBNA,Gelombang 2,MTs,Perempuan,Reguler,1 juz ( juz 30),65,63,Lulus Tes,Kelas Reguler,Punya kakak kelas 2 MA Muhammad Mukhlis Nafis . Disarankan masuk kelas reguler mengingat bacaan nya yang masih perlu binaan. Perlu masuk kelas tahsin,Ustzh. Astari Hasna
+37,2728-1-247,Mikail Putra Wildan Asahid,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,70,68,Lulus Tes,Kelas Reguler,,"Ust. Mokhammad Ridlo, S.Pd."
+38,2728-1-199,Shafa Wardatunnisa,Gelombang 2,MTs,Perempuan,Tahfidz,"2 juz (30,29)",60,60,Lulus Tes,Kelas Reguler,masuk halaqah tahsin,"Ustzh. Ida Royanti, S.Pd."
+39,2728-1-180,Haidar Ahmad Syathir,Gelombang 2,MA,Laki-laki,Tahfidz,6 juz,78,78,Lulus Tes,Kelas Tahfidz,,"Ust. Mokhammad Ridlo, S.Pd."
+40,2728-1-254,Kimberly Alexis Alicia,Gelombang 2,MTs,Perempuan,Reguler,At takwir-An nas,60,65,Lulus Tes,Kelas Reguler,Disarankan masuk ke kelas reguler saja mengingat bacaan nya dan jumlah hafalan nya masih perlu binaan. Lulusan SDIT An Najah,Ustzh. Astari Hasna
+41,2728-1-176,Adzkia Lulu Mumtazah,Gelombang 2,MTs,Perempuan,Reguler,"3 juz (30,29,28)",70,70,Lulus Tes,Kelas Reguler,regular,"Ustzh. Ida Royanti, S.Pd."
+42,2728-1-219,Abdurrahman Ashim,Gelombang 2,MTs,Laki-laki,Tahfidz,2 juz,75,73,Lulus Tes,Kelas Tahfidz,,"Ust. Mokhammad Ridlo, S.Pd."
+43,2728-1-255,Rizqi Akbar Alfarizi,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,63,60,Lulus Tes,Kelas Reguler,,"Ust. Mokhammad Ridlo, S.Pd."
+44,2728-1-239,Vania zahrana bilqis hana,Gelombang 2,MTs,Perempuan,Reguler,"2 (30,29)",60,60,Lulus Tes,Kelas Reguler,masuk halaqah tahsin,"Ustzh. Ida Royanti, S.Pd."
+45,2728-1-192,Naura Putri Haerunisa,Gelombang 2,MTs,Perempuan,Reguler,Al Mursalat - Al Mudatsir 1 juz lebih 1/2 juz,70,70,Lulus Tes,Kelas Reguler,Disarankan masuk kelas reguler saja.,Ustzh. Astari Hasna
+46,2728-1-189,Hanif Altamis,Gelombang 2,MA,Laki-laki,Reguler,2,62,60,Lulus Tes,Kelas Reguler,,"Ust. Mokhammad Ridlo, S.Pd."
+47,2728-1-175,Sheza Ayudia Shabira,Gelombang 2,MTs,Perempuan,Reguler,"2 juz (30,29)",95,95,Lulus Tes,Kelas Reguler,"bacaan, hafalan dan tajwid sudah sangat bagus, tetapi anaknya tidak mau masuk kelas tahfidz","Ustzh. Ida Royanti, S.Pd."
+48,2728-1-257,Maahirah Azzirly,Gelombang 2,MTs,Perempuan,Tahfidz,Annas - Al fajr,65,60,Lulus Tes,Kelas Reguler,Disarankan masuk reguler saja. Mengingat kualitas bacaan masih terbata dan tajwidnya Mash perlu bnyk perbaikan,Ustzh. Astari Hasna
+49,2728-1-169,Iffa Najmatul Uzwa,Gelombang 2,MTs,Perempuan,Reguler,"2 juz (30,29)",60,60,Lulus Tes,Kelas Reguler,masuk halaqoh tahsin,"Ustzh. Ida Royanti, S.Pd."
+50,2728-1-168,Hasna Humaira,Gelombang 2,MTs,Perempuan,Reguler,"3 juz (30,29,28)",95,95,Lulus Tes,Kelas Tahfidz,kelas tahfidz,"Ustzh. Ida Royanti, S.Pd."
+51,2728-1-213,Nizam Alghifari Zakaria,Gelombang 2,MTs,Laki-laki,Reguler,1 juz,60,60,Lulus Tes,Kelas Reguler,,"Ust. Mokhammad Ridlo, S.Pd."
+52,2728-1-229,Megha Annisa Dian Handayani,Gelombang 2,MTs,Perempuan,Reguler,An nas- Adh dhuhah,65,65,Lulus Tes,Kelas Reguler,Disarankan masuk reguler saja karena perlu perbaikan bacaan dan tajwid,Ustzh. Astari Hasna
+53,2728-1-252,Salsabila Hasna Shafiya,Gelombang 2,MTs,Perempuan,Reguler,"2 juz (30,29)",70,60,Lulus Tes,Kelas Tahfidz,,"Ustzh. Ida Royanti, S.Pd."
+54,2728-1-164,Hafshoh,Gelombang 2,MTs,Perempuan,Tahfidz,2 Juz  1 surat,60,65,Lulus Tes,Kelas Tahfidz,Diutamakan masuk kelas Tahfiz karena merupakan anak guru haen. Merupakan adeknya hunayda. Anaknya ust basuni,Ustzh. Astari Hasna
+55,2728-1-226,ATIKA KAMILABILAH MARHAMAH,Gelombang 2,MTs,Perempuan,Reguler,An nas - Al balad,65,60,Lulus Tes,Kelas Reguler,Masih perlu binaan bacaan karena Mash terbata dan binaan tajwidnya,Ustzh. Astari Hasna
+56,2728-1-186,Fatih Abdullah,Gelombang 2,MTs,Laki-laki,Reguler,1 Juz (30),65,65,Lulus Tes,Kelas Reguler,Perlu latihan baca lagi,Ust. Gymnastiar
+57,2728-1-146,Muhammad Rizal Akbar,Gelombang 2,MTs,Laki-laki,Reguler,1 Juz (Juz  30),61,60,Lulus Tes,Kelas Reguler,Perlu latian bacaan Alquran lagi,Ust. Gymnastiar
+58,2728-1-184,AMMAR SYAFIQ,Gelombang 2,MTs,Laki-laki,Reguler,2 Juz (Juz 30_29),80,75,Lulus Tes,Kelas Tahfidz,,Ust. Gymnastiar
+59,2728-1-253,Alifiandra Abdul Hamid,Gelombang 2,MTs,Laki-laki,Reguler,3 Juz (1-3),70,65,Lulus Tes,Kelas Reguler,Masih ada beberapa kesalahan dalam bacaannya,Ust. Gymnastiar
+60,2728-1-240,Daffa AL Gibbran Syahnov,Gelombang 2,MTs,Laki-laki,Reguler,"1,5 Juz (30-29)",62,60,Lulus Tes,Kelas Reguler,Perlu latihan lagi baca Alqurâ€™an nya,Ust. Gymnastiar
+61,2728-1-152,Ubaidillah,Gelombang 2,MTs,Laki-laki,Reguler,2 Juz (30-29),72,70,Lulus Tes,Kelas Reguler,,Ust. Gymnastiar
+62,2728-1-165,Ahmad Fairuz ismail,Gelombang 2,MTs,Laki-laki,Tahfidz,1 Juz (30),85,80,Lulus Tes,Kelas Tahfidz,,Ust. Gymnastiar
+63,2728-1-178,Akmal Naqib Dewanto,Gelombang 2,MTs,Laki-laki,Tahfidz,"1,5 Juz (30-29)",62,60,Lulus Tes,Kelas Reguler,Perlu banyak latihan membaca Alquran,Ust. Gymnastiar
+64,2728-1-166,Daffa Arkan Attarahman,Gelombang 2,MTs,Laki-laki,Reguler,1 Juz (30),65,65,Lulus Tes,Kelas Reguler,Perlu banyak latihan membaca Alqurâ€™an lagi,Ust. Gymnastiar
+65,2728-1-190,Muhammad Tito Al Azzam,Gelombang 2,MTs,Laki-laki,Reguler,"1,5 Juz (30-29)",78,75,Lulus Tes,Kelas Reguler,Ada beberapa kesalahan dalam bacaan Alqurâ€™an,Ust. Gymnastiar
+66,2728-1-227,Rafkha Abdullah Rudianto,Gelombang 2,MTs,Laki-laki,Reguler,"4,5 Juz (30-26)",95,90,Lulus Tes,Kelas Tahfidz,,Ust. Gymnastiar
+67,2728-1-150,HAIDAR,Gelombang 2,MTs,Laki-laki,Reguler,"1,5 Juz (30-29)",75,72,Lulus Tes,Kelas Tahfidz,Ada beberapa kesalahan dalam membaca,Ust. Gymnastiar
+68,2728-1-162,MUHAMMAD YAZID ALBAIHAQY,Gelombang 2,MTs,Laki-laki,Reguler,1 Juz (30),80,70,Lulus Tes,Kelas Tahfidz,Ada beberapa kesalahan dalam membaca Alqurâ€™an,Ust. Gymnastiar
+69,2728-1-216,Tristan Yusuf Maulana,Gelombang 2,MTs,Laki-laki,Reguler,"2,5 Juz (30-28)",75,75,Lulus Tes,Kelas Reguler,Ada beberapa kesalahan dalam membaca Alqurâ€™an,Ust. Gymnastiar
+70,2728-1-194,Muhammad Ridho Radin,Gelombang 2,MTs,Laki-laki,Reguler,2 Juz (30-29),75,78,Lulus Tes,Kelas Reguler,Ada beberapa kesalahan dalam membaca Alqurâ€™an,Ust. Gymnastiar
+71,2728-1-256,Fariz Naufal Rabbani,Gelombang 2,MTs,Laki-laki,Reguler,7 Juz (30-24),95,89,Lulus Tes,Kelas Tahfidz,,Ust. Gymnastiar
+72,2728-1-197,Ratu Azzahra Tania Yasyah,Gelombang 2,MTs,Perempuan,Reguler,1/2 Juz,70,70,Lulus Tes,Kelas Reguler,Bacaan agak terbata namun dapat menyambung,"Ustzh. Munawwaroh Azizah, S.Pd."
+73,2728-1-183,Alika Askha Kaluna,Gelombang 2,MA,Perempuan,Tahfidz,8 Juz,90,90,Lulus Tes,Kelas Tahfidz,,"Ustzh. Munawwaroh Azizah, S.Pd."
+74,2728-1-167,CHAYRA FAJARINA KUSMAN,Gelombang 2,MA,Perempuan,Reguler,,80,78,Lulus Tes,Kelas Reguler,,"Ustzh. Munawwaroh Azizah, S.Pd."
+75,2728-1-238,Kabsya Nisa Adibah,Gelombang 2,MTs,Perempuan,Tahfidz,3 Juz,85,88,Lulus Tes,Kelas Tahfidz,,"Ustzh. Munawwaroh Azizah, S.Pd."
+76,2728-1-242,Andi Rafansyah,Gelombang 2,MA,Laki-laki,Reguler,3 juz (juz 28 - 30),74,74,Lulus Tes,Kelas Reguler,bisa tapi belu lancar,"Ust. Abdul Jabbar Mukhtar, S.Pd."
+77,2728-1-250,Andi Rifki Pawannaung,Gelombang 2,MA,Laki-laki,Reguler,2 juz (29-30),70,60,Lulus Tes,Kelas Reguler,belum lancar,"Ust. Abdul Jabbar Mukhtar, S.Pd."
+78,2728-1-235,Fahri Ramdhan Edlin,Gelombang 2,MA,Laki-laki,Reguler,3 juz (28-30),84,80,Lulus Tes,Kelas Reguler,di tes juz 30 dan bisa lanjut,"Ust. Abdul Jabbar Mukhtar, S.Pd."
+79,2728-1-181,Abiyu Arzyarakha Bimasakti,Gelombang 2,MTs,Laki-laki,Reguler,1 juz (juz 30),81,81,Lulus Tes,Kelas Reguler,"juz 30 belum selesai, tapi di tes bisa jawab","Ust. Abdul Jabbar Mukhtar, S.Pd."
+80,2728-1-251,Elgibran Malik Awani,Gelombang 2,MTs,Laki-laki,Reguler,1 (juz 30),83,80,Lulus Tes,Kelas Reguler,"di tes, bisa lanjut","Ust. Abdul Jabbar Mukhtar, S.Pd."
+81,2728-1-237,RIDHO APRILIO,Gelombang 2,MTs,Laki-laki,Reguler,3 juz (28-30),70,60,Lulus Tes,Kelas Reguler,"di tes, belum bisa lanjut","Ust. Abdul Jabbar Mukhtar, S.Pd."
+82,2728-1-155,Muhammad Rizqi Ramadhan,Gelombang 2,MA,Laki-laki,Tahfidz,13 juz (1-8 dan 26-30),90,90,Lulus Tes,Kelas Tahfidz,lancar,"Ust. Abdul Jabbar Mukhtar, S.Pd."`;
+
+    const RAW_WAWANCARA_CSV = `No,No. Tes,Nama Peserta,Gelombang PSB,Jenis Kelamin,Jenjang,Tentang Keluarga,Minat,Motivasi,Cita-cita,Kepribadian/Akhlak,Prestasi,Dari mana dapat info PSB,Kesimpulan hasil tes,Keterangan Tambahan/Catatan Penguji (jika ada),Nama Penguji,Diverifikasi Oleh,Catatan Verifikasi
+1,2728-1-231,Adzra Khoirunnisa,Gelombang 2,Perempuan,MTs,Anak ke 1 dari 3,Keinginan sendiri,Ingin mandiri,Dokter,Baik,Peringkat 2,Alumni SDIT Annajah,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+2,2728-1-244,Fadhilah Rahmatul Aliyah,Gelombang 2,Perempuan,MTs,"Ayah karyawan PT, ibu wirausaha.. anak terakhir dr 2 bersaudara.",Karena banyak teman dan sdh kenal dengan lingkungan HN,Ingin melanjutkan menghafal Al-Quran,Dokter,Omnivert.. gampang bergaul,5 besar,Sekolah,Lulus,Ingin masuk Kelas tahfidz,"Ustzh. Fidyatur Rohmah, S.Pd.",,
+3,2728-1-172,Syaqilla Azzahra Baskoro,Gelombang 2,Perempuan,MTs,2 dari 2,Sendiri dan ortu,Ingin mandiri,Atlet,Baik,-,Kakak,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+4,2728-1-164,Hafshoh,Gelombang 2,Perempuan,MTs,KBHN,Tidak mau mondok di luar,Menghafal Al-Quran,Guru,Suka jahil,-,Keluarga,Lulus,TAHFIDZ,"Ustzh. Fidyatur Rohmah, S.Pd.",,
+5,2728-1-157,Nafla Syakira Myesha Putri,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 2 bersaudara, orang tua lengkap",Kemauan sendiri,"Biar banyak teman, karena ada teman yg mau sekolah di HN",Fotografer,"Shalat 5 waktu rutin
+Teman banyak, punya hp sendiri (nonton youtube, main game)
+Nurut sama ortu",-,Dari teman,Lulus,,Ustzh. Erna Irawati,,
+6,2728-1-196,Cinta adzkiya nurliza,Gelombang 2,Perempuan,MA,Baik sangat mendukung keinginan anak untuk mondok,Teman dan mencari suasana baru,Lebih banyak belajar Ilmu umum dan ilmu agama,Belum tau,Bisa berteman,Sehat,Kakak kelas,Lulus,MA reguler,"Ustzh. Fidyatur Rohmah, S.Pd.",,
+7,2728-1-192,Naura Putri Haerunisa,Gelombang 2,Perempuan,MTs,"Ayah wirausaha, ibu rumah tangga. Keluarga bahagia. Anak pertama dari 2 bersaudara.",Orang tua dan teman,Biar busa bareng mondok bareng teman. Belajar ilmu yang bermanfaat,Dokter,Punya prinsip tidak mudah menyerah,Tidak ada,Teman,Lulus,,"Ustzh. Fidyatur Rohmah, S.Pd.",,
+8,2728-1-168,Hasna Humaira,Gelombang 2,Perempuan,MTs,"Anak ke-3 dari 3 bersaudara, orang tua lengkap",Kemauan sendiri,"Karena ada teman di HN, tempatnya bagus",Psikolog,"Shalat 5 waktu rutin, shalat Dhuha
+Teman banyak
+Punya hp sendiri (nonton youtube, WA)
+Nurut sama orang tua",-,Dari teman,Lulus,,Ustzh. Erna Irawati,,
+9,2728-1-234,Filzah Zahiyah Nazroh,Gelombang 2,Perempuan,MTs,2 dari 2,Sendiri,Ingin belajar al qur'an,Guru tahfidz,Baik,Juara 2 menulis,Kakak kelas,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+10,2728-1-233,Kenzie Pena Nurhadi,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 2 Kaka, 2 adik",Disuruh sama mama,Membanggakan orang tua,Pesilat,Baik,Juara silat 1&2,Mama lihat di sosmed,Lulus,,"Ust. Abdullah, S.Kom.",,
+11,2728-1-153,Aissyafitri Dwi Andini,Gelombang 2,Perempuan,MA,"Ayah wiraswasta, ibu dokter. Anak kedua dr 2 bersaudara.",Orang tua,Belajar ilmu agama,Guru agama,Masih perlu banyak arahan. PD anaknya... Jujur klo sering mendapatkan body shaming.,Punya hafalan,Medsos,Lulus,Anaknya istimewa . . Perlu perhatian khusus jika lulus.,"Ustzh. Fidyatur Rohmah, S.Pd.",,
+12,2728-1-156,Sahlah Humaira,Gelombang 2,Perempuan,MTs,"Anak ke-7 dari 7 bersaudara, orang tua lengkap",Kemauan sendiri dan orang tua,"Dekat dari rumah, ada kakak di HN",Chef,"Shalat 5 waktu rutin, shalat Dhuha
+Teman banyak
+Hp barengÂ² (main game, nonton youtube)
+Kadang masih suka membantah ortu",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+13,2728-1-236,Musyaffa Haq Billah,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 2 adik",Kemauan sendiri,Menalanjutkan dari SD ke jenjang Mts,Pemain futsal,Baik,Rangking 1 dikelas 5,Ayah,Lulus,,"Ust. Abdullah, S.Kom.",,
+14,2728-1-200,AFIFA RAMDHANI RACHMAN,Gelombang 2,Perempuan,MA,1 dari 3,Sendiri dan ortu,Ingin menambah hafalan,Guru tahfidz,Baik,-,Kakak kelas,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+15,2728-1-148,Malika Zahra Assyifa,Gelombang 2,Perempuan,MA,3 dari 4,Sendiri dan ortu,Mau menambah hafalan,Psikolog,Baik,_,Kakak,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+16,2728-1-246,Muhammad Jibril Hasyim,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 2 Kaka, 1 Abang",Diarahkan masuk sama orang tua,Meningkatkan hafalan,Membanggakan orang tua,Baik,Tidak ada,2 Kaka di pesantren akhwat,Lulus,,"Ust. Abdullah, S.Kom.",,
+17,2728-1-257,Maahirah Azzirly,Gelombang 2,Perempuan,MTs,"Anak ke-2 dari 4 bersaudara, orang tua lengkap","Kemauan sendiri dan orang tua, biar hafalannya banyak","Tempatnya nyaman, bersih. Fasilitas lengkap",Guru,"Shalat 5 waktu masih bolongÂ²
+Teman banyak, pernah berantem
+Punya hp sendiri (nonton youtube, tiktok)
+Kadang masih suka membantah ortu","Typus, demam, batuk, pilek",Orang tua,Lulus,,Ustzh. Erna Irawati,,
+18,2728-1-195,Musa,Gelombang 2,Laki-laki,MTs,Orang tua lengkap,Mau dipesantren atas kemauan sendiri,Ingin menghafal Al Qur'an,Polisi,Baik,Tidak ada,Dari kk yang ada di STIT,Lulus,Tidak ada,Ust. Sunoto,,
+19,2728-1-177,Ayu Nur Habibah,Gelombang 2,Perempuan,MTs,1 dari 2,Ortu dan sendiri,Ingin mandiri,Guru TK,Baik,-,Ortu,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+20,2728-1-229,Megha Annisa Dian Handayani,Gelombang 2,Perempuan,MTs,"Anak ke-2 dari 3 bersaudara, orang tua lengkap","Kemauan sendiri dan orang tua, karena ingin menjadi lebih baik","Dekat, karena ada pelajaran Bahasa Inggris",Kerja kantoran,"Shalat 5 waktu masih bolongÂ²
+Teman banyak, pernah berantem
+Punya hp sendiri (nonton youtube, tiktok)
+KadangÂ² masih suka membantah orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+21,2728-1-253,Alifiandra Abdul Hamid,Gelombang 2,Laki-laki,MTs,"Anak pertama dari dua bersaudara,  ayah pekerja kantoran , ibu IRT",Keinginan sendiri,Bisa bahasa Arab,Astronot,"Menjaga sholat 5 waktu, bantu orang tua di rumah",-,Online,Lulus,-,"Ust. Chardi Bukhori, S.Pd.",,
+22,2728-1-194,Muhammad Ridho Radin,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap yg,anak ke 2 dari 3 bersaudara","Karena fasilitas lengkap,tidak jauh dari orang tua",Supaya menjadi anak yang mandiri,Pemain bola profesional,Baik,Tidak ada,Dari teman,Lulus,,Ust. Sunoto,,
+23,2728-1-176,Adzkia Lulu Mumtazah,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 2 bersaudara, orang tua lengkap","Kemauan sendiri, karena seru",Biar hafalannya banyak,Dokter,"Shalat 5 waktu masih bolongÂ²
+Teman banyak, pernah berantem
+Punya hp sendiri (fotoÂ², tiktok, baca Al Quran)",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+24,2728-1-226,ATIKA KAMILABILAH MARHAMAH,Gelombang 2,Perempuan,MTs,1 dari 3,Sendiri,Ingin belajar syar'i,Dr anak,Baik,-,Medsos,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+25,2728-1-184,AMMAR SYAFIQ,Gelombang 2,Laki-laki,MTs,"Anak pertama, Ayah bekerja di PT Yamaha, ibu IRT",Keinginan sendiri,Hafal Al Qur'an,Dokter bedah dan bisa sekolah di Madinah,Menjaga sholat 5 waktu dan bantu orang tua,Juara 3,Online,Lulus,-,"Ust. Chardi Bukhori, S.Pd.",,
+26,2728-1-154,Zamiruddunya Ali Syababuljinan,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap ,anak ke 2 dari 3 bersaudara","Atas kemauan sendiri,fasilitas lengkap","Karena dekat dari rumah,lingkungan nya nyaman",Pemain bola profesional,Baik,Tidak ada,Orang tua,Lulus,,Ust. Sunoto,,
+27,2728-1-159,Ahmad Ammar Fawwaz,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 2 Kaka, 2 adik",Kemauan sendiri dan orang tua,Memenuhi harapan orang tua,Pemain bola,Baik,Tidak ada,YouTube,Lulus,,"Ust. Abdullah, S.Kom.",,
+28,2728-1-175,Sheza Ayudia Shabira,Gelombang 2,Perempuan,MTs,"Anak tunggal, orang tua lengkap","Kemauan sendiri, karena pengen mondok",Ingin belajar mandiri,Kerja kantoran,"Shalat 5 waktu rutin
+Teman banyak
+Hp punya ummi (nonton youtube, game)
+Masih suka membantah orang tua",-,Dari teman,Lulus,,Ustzh. Erna Irawati,,
+29,2728-1-230,Muhammad Fatih,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap,anak ke 2 dari 2 bersaudara","Karena suasananya nyaman,fasilitas lengkap dan supaya banyak teman",Supaya banyak belajar ilmu agama,TNI,Baik,Tidak ada,Dari guru alumni HN,Lulus,,Ust. Sunoto,,
+30,2728-1-228,Zeba Azalea,Gelombang 2,Perempuan,MA,3 dari 3,Sendiri,Ingin belajar,Dokter,Baik,Peringkat 3,Kakak,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+31,2728-1-191,Abid Uwais Pranaja,Gelombang 2,Laki-laki,MTs,"Ayah, bunda",Ingin mandiri,Ingin bisa BHS arab dan inggris,Pemain,Baik,Juara 3 futsal,Sepupu alumni pesantren,Lulus,,"Ust. Abdullah, S.Kom.",,
+32,2728-1-199,Shafa Wardatunnisa,Gelombang 2,Perempuan,MTs,"Anak ke-4 dari 6 bersaudara, orang tua lengkap","Kemauan sendiri, karena dekat",Karena di HN temannya banyak,Designer,"Shalat 5 waktu masih bolongÂ²
+Teman banyak, pernah berantem
+Hp barengÂ² (nonton youtube, game, menggambar)
+Nurut orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+33,2728-1-162,MUHAMMAD YAZID ALBAIHAQY,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap, anak ke 2 dari 3 bersaudara","Keinginan sendiri,fasilitas bagis dan suasananya nyaman",Supaya bisa bahasa arab,Pemain bola profesional,Baik,Tidak ada,Dari teman sekolah,Lulus,,Ust. Sunoto,,
+34,2728-1-245,HAFIZA KHAIRA LUBNA,Gelombang 2,Perempuan,MTs,3 dari 3,Sendiri dan ortu,Ingin belajar syar'i,Guru,Baik,-,Kakak,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+35,2728-1-241,Rutab sachio tsaqib,Gelombang 2,Laki-laki,MTs,"Anak pertama dari dua bersaudara, Ayah guru, ibu bidan",Keinginan sendiri,Belajar agama,Astronot,Sholat di jaga,-,SD Haen,Lulus,Hidung pernah di operasi karena patah,"Ust. Chardi Bukhori, S.Pd.",,
+36,2728-1-165,Ahmad Fairuz ismail,Gelombang 2,Laki-laki,MTs,"Ayah, mama, 1 adek",Permintaan ayah,Ingin ahli MTK,Pemain bola & polisi,Baik,Tidak ada,Ayah dapat informasi online,Lulus,Alergi ikan,"Ust. Abdullah, S.Kom.",,
+37,2728-1-252,Salsabila Hasna Shafiya,Gelombang 2,Perempuan,MTs,2 dari 3,Ortu (ibu),Agar bisa banyak teman,Koki,Baik,-,Medsos,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+38,2728-1-227,Rafkha Abdullah Rudianto,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap ,anak ke 2 dari 4 bersaudara",Ke pesantren disuruh orang tua,Supaya biaa bahasa arab,Pengusaha,Baik,Tidak ada,Dari kk yang ada di HN,Lulus,,Ust. Sunoto,,
+39,2728-1-182,Sri Wulandari,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 2 bersaudara, orang tua lengkap","Kemauan sendiri, karena sudah sekolah di HN","Tempatnya bagus, teman banyak",Guru,"Shalat 5 waktu rutin
+Gak punya teman (introvert)
+Hp punya ummi (nonton youtube)
+Masih suka membantah orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+40,2728-1-147,Umair Sulaiman,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap,anak ke 2 dari 4 bersaudara",Ke pesantren disuruh orang tua,Menghafal al Quran 30 Juzz,Pilot,Baik,Tidak ada,Orang tua,Lulus,,Ust. Sunoto,,
+41,2728-1-247,Mikail Putra Wildan Asahid,Gelombang 2,Laki-laki,MTs,"Ayah, mama, 1 adik",Mau sendiri,Membanggakan orang tua,Pemain bola,Baik,Hafal juz 30,Fyp tiktok,Lulus,,"Ust. Abdullah, S.Kom.",,
+42,2728-1-169,Iffa Najmatul Uzwa,Gelombang 2,Perempuan,MTs,4 dari 4 saudara,Sendiri,Ingin jauh dari kakak,Dokter,Baik,Peringkat 4,KBHN (putri bu mega),Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+43,2728-1-186,Fatih Abdullah,Gelombang 2,Laki-laki,MTs,"Orang tua lengkap, anak ke 2 dari 2 bersaudara",Kemauan sendiri dan orang tua mendukung,Memperdalan ilmu agama dan bahasa arab,Polisi,Baik,Tidak ada,Orang tua,Lulus,,Ust. Sunoto,,
+44,2728-1-254,Kimberly Alexis Alicia,Gelombang 2,Perempuan,MTs,"Anak ke-3 dari 3 bersaudara, orang tua lengkap","Kemauan sendiri, karena sudah tahu HN",Ingin menambah hafalan,Psikolog,"Shalat 5 waktu masih bolongÂ²
+Teman banyak, pernah berantem
+Punya hp sendiri (main game, sosmed)
+Masih suka membantah orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+45,2728-1-232,Agam Fathan Masruri,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 1 adik",Kemauan sendiri,Ingin jadi alumni pesantren Mts dan MA,Pemain basket,Baik,Kelas 3 rangking 1,SDI annajah,Lulus,,"Ust. Abdullah, S.Kom.",,
+46,2728-1-179,Abdul Rasyid,Gelombang 2,Laki-laki,MTs,"Anak ke 4, Ayah dan ibu toko baju","Di suru orang tua, tapi ada keinginan sendiri",Hafal Al-Qur'an,Pemain bola,Subuh suka telat,-,Orang tua,Lulus,-,"Ust. Chardi Bukhori, S.Pd.",,
+47,2728-1-215,Queensha Kalila Rifda Sanjaya,Gelombang 2,Perempuan,MTs,1 dari 3,Sendiri,Ingin mandiri,Koki,Baik,Peringkat 1,Kakak kelas,Lulus,-,"Ustzh. Ummu Hilmy Upa Maspupah, S.Pd.I.",,
+48,2728-1-239,Vania zahrana bilqis hana,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 3 bersaudara, orang tua lengkap","Kemauan sendiri dan orang tua, ingin belajar mandiri",Karena dekat rumah,Guru,"Shalat 5 waktu masih bolongÂ²
+Teman banyak
+Hp punya abi (nonton youtube)
+Nurut sama orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+49,2728-1-193,Kafka Deant Arrafif,Gelombang 2,Laki-laki,MTs,"Ayah, ibu, 1 adik",Kemauan sendiri,Ingin menuntut ilmu,Pemain futsal,Baik,Rangking 1,SDIT annajah,Lulus,,"Ust. Abdullah, S.Kom.",,
+50,2728-1-214,Yumna Fariha Syakira,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 4 bersaudara, orang tua lengkap","Kemauan sendiri, ingin belajar mandiri","Menambah hafalan, belajar ilmu agama",Chef,"Shalat 5 waktu masih bolongÂ²
+Teman 3 orang
+Punya hp sendiri (nonton youtube, game)
+Nurut orang tua",-,Ortu teman,Lulus,,Ustzh. Erna Irawati,,
+51,2728-1-201,Abdullah,Gelombang 2,Laki-laki,MTs,"Ayah, ummi, 2 adik",Menghafal 30 juz,Kuliah dimadinah,Pengusaha,Baik,Hafal 5 juz,Teman punya Abang,Lulus,,"Ust. Abdullah, S.Kom.",,
+52,2728-1-146,Muhammad Rizal Akbar,Gelombang 2,Laki-laki,MTs,"Anak ke 4,  Ayah toko bangunan, ibu IRT","Di suru orang tua, ada keinginan sendiri",-,-,Sholat 5 waktu,-,Ada kakak kelas 3 Ikhwan,Lulus,"Tidak bisa olah raga berat, karena waktu kecil pernah sakit jantung","Ust. Chardi Bukhori, S.Pd.",,
+53,2728-1-158,Mahira Hasna Kamila,Gelombang 2,Perempuan,MTs,"Anak ke-1 dari 3 bersaudara, orang tua lengkap","Kemauan sendiri dan orang tua, karena suasananya nyaman",Ingin menambah hafalan,Pengusaha,"Shalat 5 waktu rutin tapi masih suka menunda, shalat Dhuha
+Teman banyak
+Punya hp sendiri (main game, chat'an)
+Masih suka membantah orang tua",Ranking 1 di kelas,Ortu teman,Lulus,,Ustzh. Erna Irawati,,
+54,2728-1-213,Nizam Alghifari Zakaria,Gelombang 2,Laki-laki,MTs,"Mama, 1 Abang",Belajar agama & memperbaiki diri,Membahagiakan orang tua,Influencer,Baik,Tidak ada,Abang dihaen,Lulus,,"Ust. Abdullah, S.Kom.",,
+55,2728-1-198,Marwah Karimatunnisa,Gelombang 2,Perempuan,MTs,"Anak ke-5 dari 6 bersaudara, orang tua lengkap","Kemauan sendiri, biar gak ribet","Tempatnya bagus, ingin menambah hafalan",Chef,"Shalat 5 waktu masih bolongÂ²
+Teman banyak
+Punya hp sendiri (nonton youtube, game)
+Nurut orang tua",-,Orang tua,Lulus,,Ustzh. Erna Irawati,,
+56,2728-1-240,Daffa AL Gibbran Syahnov,Gelombang 2,Laki-laki,MTs,"Anak ke 2, Ayah di PT, ibu IRT",Keinginan sendiri,Bisa bahasa Arab,Pemain bola,Sholat 5 waktu di jaga,-,Teman ibu,Lulus,-,"Ust. Chardi Bukhori, S.Pd.",,
+57,2728-1-163,Muhammad Akma Syafiq Raqilla,Gelombang 2,Laki-laki,MTs,"Anak ke 5, Ayah di PT Epson, ibu IRT",Keinginan sendiri,Belajar agama,Guru,Menjaga sholat 5 waktu,-,Kakak lulusan sini,Lulus,Pernah sakit typus,"Ust. Chardi Bukhori, S.Pd.",,
+58,2728-1-216,Tristan Yusuf Maulana,Gelombang 2,Laki-laki,MTs,"Anak ke 2, Ayah dinas perikanan, ibu IRT",Keinginan sendiri,Belajar agama,Pilot,Menjaga sholat 5 waktu,-,Orang tua,Lulus,Pernah sakit typus,"Ust. Chardi Bukhori, S.Pd.",,
+59,2728-1-150,HAIDAR,Gelombang 2,Laki-laki,MTs,"Anak ke 3, Ayah di PT, ibu Taylor",Keinginan sendiri,Hafiz Qur'an,Guru,Menjaga sholat 5 waktu,-,Kakak lulusan sini,Lulus,-,"Ust. Chardi Bukhori, S.Pd.",,
+60,2728-1-225,Muhammad Yahsya Rabban Bandariji,Gelombang 2,Laki-laki,MTs,"Anak pertama, Ayah pengusaha aqiqah, ibu IRT",Keinginan sendiri,Mendalami agama,Masinis,Menjaga sholat 5 waktu,-,Dari Nurul bayan,Lulus,"Sekarang kelas 1 Mts, ingin melanjutkan di Haen di kelas 2 mts","Ust. Chardi Bukhori, S.Pd.",,
+61,2728-1-256,Fariz Naufal Rabbani,Gelombang 2,Laki-laki,MTs,"Anak pertama, Ayah di PT Yamaha, ibu IRT",Keinginan sendiri,Hafiz 30 juz,Guru,Sholat 5 waktu di jaga,-,Teman abi,Lulus,"Asal sekolah PKBM TSMD Cikampek, dan ponpes Tammamul minnah, 
+# rada lola kalau di ajak ngobrol","Ust. Chardi Bukhori, S.Pd.",,
+62,2728-1-249,Hamizan Surya Al Khalifi,Gelombang 2,Laki-laki,MTs,"Anak pertama, Ayah di PT, ibu guru SD",Keinginan sendiri,Mendalami agama,Astronot,Menjaga sholat 5 waktu,-,Online,Lulus,Pernah sakit typus,"Ust. Chardi Bukhori, S.Pd.",,
+63,2728-1-171,Kholid Abdurahman,Gelombang 2,Laki-laki,MTs,"keluarga lengkap, anak 3 dari 6 bersaudara","Ingin masuk kelas reguler, namun terhalang izin orang tua yang ingin masuk tahfidz",Ingin mempelajari ilmu syari,Ustadz,Anak yang memiliki semangat untuk belajar,Juara 2 Futsal,KBHN (Anak ust Abu Umar),Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+64,2728-1-197,Ratu Azzahra Tania Yasyah,Gelombang 2,Perempuan,MTs,Adik dari Alumni Ratu Arsy. Anak ke-4 dari 4 bersaudara.  Punya 2 kakak di ikhwan.,Reguler,Ingin mandiri,Dokter,Baik,Lomba Paduan Suara,Kakak,Lulus,,"Ustzh. Munawwaroh Azizah, S.Pd.",,
+65,2728-1-238,Kabsya Nisa Adibah,Gelombang 2,Perempuan,MTs,Anak ke-4 dari 6 Saudara,Tahfidz,Ingin jadi ustadzah,Ustadzah,Baik,"Lomba pidato, siswa berprestasi, dan lomba cerdas cermat",Kakak (Nadhin) alumni,Lulus,,"Ustzh. Munawwaroh Azizah, S.Pd.",,
+66,2728-1-183,Alika Askha Kaluna,Gelombang 2,Perempuan,MA,Anak pertama dari 3 bersaudara,Tahfidz,Taat orang tua,Dosen fiqh,Baik,Peringkat 4 & 3,Ustadzah Shella alumni Im,Lulus,Langsung kelas 4,"Ustzh. Munawwaroh Azizah, S.Pd.",,
+67,2728-1-167,CHAYRA FAJARINA KUSMAN,Gelombang 2,Perempuan,MA,Anak pertama dari 2 saudara,IPA,Karena orang tua ingin anaknya jadi perawat,Perawat,Baik,Lomba IPA,Temennya ibu yg memiliki anak di HN,Lulus,,"Ustzh. Munawwaroh Azizah, S.Pd.",,
+68,2728-1-152,Ubaidillah,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, anak ke 2 dari 4 bersaudara",Permintaan orang tua,Mencari pengalaman baru dengan tinggal di asrama,Pengusaha,Terlihat merupakan anak yang ceria,Juara 2 Futsal,KBHN (Anak dari bang Udin),Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+69,2728-1-178,Akmal Naqib Dewanto,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, Anak ke 1 dari 3 bersaudara",Awalnya keinginan orang tua,Ingin mencoba pengalaman baru,Masinis,"Anak yang baik, namun sedikit tidak nyambung diajak komunikasi.",-,Siswa SD Annajah,Lulus,"Sedikit perlu diperhatikan, bagaimana adaptasi dia di asrama nantinya. Keputusan untuk tetap meluluskan adalah karena dia sudah terbiasa di lingkungan HN bahkan sampai lulus SD","Ust. Bahtiar Abi Sofyan, S.Pd.",,
+70,2728-1-190,Muhammad Tito Al Azzam,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, anak tunggal",Keinginan sendiri,Ingin belajar ilmu agama Islam,Guru,Anak ini terlihat mudah bergaul dengan orang baru,Juara 1 lomba sholawat,Teman,Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+71,2728-1-219,Abdurrahman Ashim,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, anak ke 3 dari 4 bersaudara",Keinginan sendiri,Ingin seperti kakak sekolah di pondok,Dokter,"Anak yang cukup pemalu, butuh bimbingan intens saat di asrama",Juara 1 Bola Tangan,Ust Musabbih,Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+72,2728-1-189,Hanif Altamis,Gelombang 2,Laki-laki,MA,"Keluarga lengkap, anak ke 2 dari 5 bersaudara","Awalnya pemintaan orang tua, akhirnya tertarik",Ingin mencari pengalaman baru,Content Creator,"Anak dengan prinsip let it flow. Perlu bimbingan dan arahan, agar dapat memilih dan memilah sesuai apa yang dia inginkan",-,Internet,Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+73,2728-1-166,Daffa Arkan Attarahman,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, Anak ke 1 dari 2 bersaudara",Keinginan sendiri,Ingin memperbaiki diri,Polisi,Anak yang taat dengan perintah,-,Teman,Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+74,2728-1-180,Haidar Ahmad Syathir,Gelombang 2,Laki-laki,MA,"Keluarga lengkap, Anak 3 dari 3 bersaudara",Keinginan sendiri,Ingin menambah dan menguatkan hafalan,Ustadz,"Anak yang taat peraturan, suka mencoba hal-hal baru yang baik",Juara 1 MHQ 5 Juz (Internal Sekolah),Internet,Lulus,Memiliki sakit asam lambung,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+75,2728-1-255,Rizqi Akbar Alfarizi,Gelombang 2,Laki-laki,MTs,"Keluarga lengkap, anak 1 dari 2 bersaudara",Permintaan Ayah,_,Pemain bola,"Anak yang gemar membantu orang tua, termasuk orang lain. Terlihat anak yang baik. Walaupun ada perasaan terpaksa masuk pesantren",-,Tiktok,Lulus,,"Ust. Bahtiar Abi Sofyan, S.Pd.",,
+76,2728-1-155,Muhammad Rizqi Ramadhan,Gelombang 2,Laki-laki,MA,"anak ke 3 dari 3, ortu lengkap",minat sendiri,ingin hafal 30 juz,pengusaha hafizh,"baik, sholat 5 waktu di masjid",pernah ikut lomba tahfizh,"dari ayah, dari medsos",Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+77,2728-1-235,Fahri Ramdhan Edlin,Gelombang 2,Laki-laki,MA,"ortu lengkap, anak ke 3 dari 4",kemauan sendiri,mendalami ilmu agama,masinis,"baik, sholat di masjid",futsal masuk semi final,ma'had pernah lomba ke HN,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+78,2728-1-250,Andi Rifki Pawannaung,Gelombang 2,Laki-laki,MA,"ortu lengkap, anak ke 8 dari 10",minat sendiri,belajar ilmu agama dan akademik dengan baik,pelayaran/pengajar,"baik, sholat kadang di masjid kadang di rumah",juara 2 futsal antar sekolah,Kaka di STIT,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+79,2728-1-242,Andi Rafansyah,Gelombang 2,Laki-laki,MA,"ortu lengkap, anak ke 9 dari 10",keinginan sendiri,mendalami ilmu agama,dokter,"baik, sholat kadang di masjid kadang di rumah",-,kakak di STIT,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+80,2728-1-237,RIDHO APRILIO,Gelombang 2,Laki-laki,MTs,"ortu berpisah, anak ke 3 dari 3",minat sendiri,bacaan Al Quran lancar dan banyak hafalannya,pilot,"baik, sholat kadang di rumah kadang di masjid",-,dari kaka di Bogor,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+81,2728-1-251,Elgibran Malik Awani,Gelombang 2,Laki-laki,MTs,"ortu lengkap, anak ke 1 dari 3",kemauan sendiri,tambah hafalan,Hafizh Al Quran,"baik, sholat kadang di rumah kadang di masjid",-,dari IG,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,
+82,2728-1-181,Abiyu Arzyarakha Bimasakti,Gelombang 2,Laki-laki,MTs,"ortu lengkap, anak ke 2 dari 4",minat sendiri dan mamah,"tambah hafalan, kuat dan rajin ibadahnya",masinis,"baik, sholat kadang di rumah kadang di masjid",-,dari mamah,Lulus,tidak ada riwayat penyakit berat,"Ust. Abdul Jabbar Mukhtar, S.Pd.",,`;
+
+    const RAW_ARAB_CSV = `No,No. Tes,Nama Peserta,Gelombang PSB,Jenis Kelamin,Nilai Kemampuan Muhadatsah,Nilai Kemampuan Qiroah,Nilai Kemampuan Menjawab Pertanyaan,Nilai Kemampuan Fahmul Maqru',Kesimpulan Tes,Rekomendasi,Catatan Penguji,Nama Penguji,Waktu Input,Waktu Update,Status,Diverifikasi Oleh,Catatan Verifikasi
+1,2728-1-200,AFIFA RAMDHANI RACHMAN,Gelombang 2,Perempuan,60,60,60,60,Lulus,Masuk Kelas IL,Blm paham pertanyaan muhadatsah dan bacaan nash terbata-bata,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:06:26 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:08:33 GMT+0700 (Western Indonesia Time),SELESAI,,
+2,2728-1-196,Cinta adzkiya nurliza,Gelombang 2,Perempuan,78,68,60,60,Lulus,Masuk Kelas IL,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:09:42 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:10:26 GMT+0700 (Western Indonesia Time),SELESAI,,
+3,2728-1-228,Zeba Azalea,Gelombang 2,Perempuan,65,65,78,78,Lulus,Masuk Kelas IL,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:10:51 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:11:28 GMT+0700 (Western Indonesia Time),SELESAI,,
+4,2728-1-153,Aissyafitri Dwi Andini,Gelombang 2,Perempuan,60,60,60,60,Lulus,Masuk Kelas IL,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:12:08 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:12:26 GMT+0700 (Western Indonesia Time),SELESAI,,
+5,2728-1-148,Malika Zahra Assyifa,Gelombang 2,Perempuan,60,60,60,60,Lulus,Masuk Kelas IL,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:12:57 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:13:16 GMT+0700 (Western Indonesia Time),SELESAI,,
+6,2728-1-167,CHAYRA FAJARINA KUSMAN,Gelombang 2,Perempuan,88,85,88,85,Lulus,Masuk Kelas MA,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:13:48 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:14:15 GMT+0700 (Western Indonesia Time),SELESAI,,
+7,2728-1-183,Alika Askha Kaluna,Gelombang 2,Perempuan,90,90,90,90,Lulus,Masuk Kelas MA,,"Ustzh. Munawwaroh Azizah, S.Pd.",Fri Jun 12 2026 12:14:46 GMT+0700 (Waktu Indonesia Barat),Fri Jun 12 2026 12:15:09 GMT+0700 (Western Indonesia Time),SELESAI,,
+8,2728-1-180,Haidar Ahmad Syathir,Gelombang 2,Laki-laki,82,80,82,84,Lulus,Masuk Kelas MA,"bacaannya bagus dan sesuai nahu
+ingin masuk kelas tahfiz","Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 21:54:42 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 21:56:49 GMT+0700 (Western Indonesia Time),SELESAI,,
+9,2728-1-250,Andi Rifki Pawannaung,Gelombang 2,Laki-laki,82,80,79,80,Lulus,Masuk Kelas MA,"pengetahuan bahasa arab lumayan
+kakaknya di stit dan alumni tmi juga","Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 21:57:41 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 21:59:49 GMT+0700 (Western Indonesia Time),SELESAI,,
+10,2728-1-155,Muhammad Rizqi Ramadhan,Gelombang 2,Laki-laki,88,82,82,85,Lulus,Masuk Kelas MA,"hafalan alquran 13 juz
+ingin belajar bahasa arab di hn","Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 22:00:32 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 22:02:42 GMT+0700 (Western Indonesia Time),SELESAI,,
+11,2728-1-235,Fahri Ramdhan Edlin,Gelombang 2,Laki-laki,85,80,83,80,Lulus,Masuk Kelas MA,,"Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 22:03:43 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 22:04:14 GMT+0700 (Western Indonesia Time),SELESAI,,
+12,2728-1-242,Andi Rafansyah,Gelombang 2,Laki-laki,85,82,80,80,Lulus,Masuk Kelas MA,"fahambahasa arab tp peraktek kurang
+saudarinya kuliah di stit hn","Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 22:06:05 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 22:07:51 GMT+0700 (Western Indonesia Time),SELESAI,,
+13,2728-1-189,Hanif Altamis,Gelombang 2,Laki-laki,78,80,80,66,Lulus,Masuk Kelas IL,baca dan pemahaman bahasa arabnya masih kurang karena smp umum,"Ust. Lalu Muhammad Syukur, M.Pd.",Fri Jun 12 2026 22:08:19 GMT+0700 (Western Indonesia Time),Fri Jun 12 2026 22:09:17 GMT+0700 (Western Indonesia Time),SELESAI,,`;
+
+    // Data Ujian Tulis Gelombang 2 (68 peserta tersinkronisasi dari data skor /900; nilai dikonversi otomatis ke skala 0-100)
+    const RAW_TULIS_CSV = `No. Tes,Nama Peserta,Skor Mentah,Skor Maks,Kelas Asal
+2728-1-169,iffa najmatul uzwa,530,900,6 SD/MI
+2728-1-246,Muhammad Jibril Hasyim,600,900,6 SD/MI
+2728-1-256,Fariz naufal rabbani,530,900,6 SD/MI
+2728-1-255,Rizqi akbar alfarizi,510,900,6 SD/MI
+2728-1-146,Muhammad Rizal Akbar,530,900,6 SD/MI
+2728-1-168,Hasna humaira,570,900,6 SD/MI
+2728-1-254,kimberly alexis alicia,490,900,6 SD/MI
+2728-1-148,malika zahra assyifa,450,900,3 SMP/MTs
+2728-1-194,Muhammad Ridho Radin,380,900,6 SD/MI
+2728-1-197,Ratu azzahra Tania yasyah,780,900,6 SD/MI
+2728-1-229,Megha annisa dian handayani,420,900,6 SD/MI
+2728-1-192,Naura putri haerunisa,750,900,6 SD/MI
+2728-1-245,Hafiza Khaira lubna,480,900,6 SD/MI
+2728-1-159,Ahmad ammar fawwaz,630,900,6 SD/MI
+2728-1-189,Hanif Altamis,570,900,3 SMP/MTs
+2728-1-157,Nafla Syakira Mesya putri,860,900,6 SD/MI
+2728-1-225,Muhammad Yahsya Rabban Bandariji,400,900,Pindahan dari SMP/MTs
+2728-1-175,Sheza Ayudia Shabira,600,900,6 SD/MI
+2728-1-184,Ammar Syafiq,550,900,6 SD/MI
+2728-1-257,MAAHIRAH AZZIRLY,440,900,6 SD/MI
+2728-1-196,Cinta Adzkiya Nurliza,510,900,3 SMP/MTs
+2728-1-162,Muhammad yazid albaihaqy,580,900,6 SD/MI
+2728-1-228,Zeba Azalea,590,900,3 SMP/MTs
+2728-1-216,Tristan yusuf maulana,540,900,6 SD/MI
+2728-1-191,ABID UWAIS PTANAJA,570,900,6 SD/MI
+2728-1-227,Rafkha Abdullah Rudianto,550,900,6 SD/MI
+2728-1-154,Zamiruddunya Ali Syababuljinan,540,900,6 SD/MI
+2728-1-163,M. Akma syafiq raqilla,310,900,6 SD/MI
+2728-1-165,AHMAD FAIRUS ISMAIL,330,900,6 SD/MI
+2728-1-226,Atika kamilabillah marhamah,460,900,6 SD/MI
+2728-1-247,MIKAIL PUTRA WILDAN ASAHID,600,900,6 SD/MI
+2728-1-150,HAIDAR,560,900,6 SD/MI
+2728-1-166,Daffa arkan Attarahman,550,900,6 SD/MI
+2728-1-239,Vania zahrana bilqis hana,400,900,6 SD/MI
+2728-1-180,Haidar Ahmad Syathir,650,900,3 SMP/MTs
+2728-1-164,HAFSHOH,500,900,6 SD/MI
+2728-1-186,FATIH ABDULLAH,380,900,6 SD/MI
+2728-1-178,Akmal naqib dewanto,500,900,6 SD/MI
+2728-1-230,muhammad fatih,450,900,6 SD/MI
+2728-1-193,Kafka Deant Arrafif,580,900,6 SD/MI
+2728-1-252,salsabila hasna shafiya,580,900,6 SD/MI
+2728-1-219,Abdurrahman Ashim,630,900,6 SD/MI
+2728-1-190,Muhammad Tito Al Azzam,490,900,6 SD/MI
+2728-1-240,Daffa Al gibbran,520,900,6 SD/MI
+2728-1-176,Adzkia Lulu mumtazah,550,900,6 SD/MI
+2728-1-177,ayu nur habibah,350,900,6 SD/MI
+2728-1-147,Umair.s,480,900,6 SD/MI
+2728-1-232,Agam fathan masruri,530,900,6 SD/MI
+2728-1-200,afifa ramadhani,650,900,3 SMP/MTs
+2728-1-167,CHAYRA FAJARINA KUSMAN,710,900,3 SMP/MTs
+2728-1-156,Sahlah humaira,450,900,6 SD/MI
+2728-1-213,Nizam Al-Ghifari zakaria,630,900,6 SD/MI
+2728-1-241,Rutab sachio tsaqib,450,900,6 SD/MI
+2728-1-152,Ubaidillah,570,900,6 SD/MI
+2728-1-234,Filzha zahiyah nazroh,530,900,6 SD/MI
+2728-1-182,Sriwulandari,390,900,6 SD/MI
+2728-1-201,Abdullah,590,900,6 SD/MI
+2728-1-171,Kholid abdurrahman,620,900,6 SD/MI
+2728-1-198,Marwah karimatunnisa,490,900,6 SD/MI
+2728-1-199,Shafa wardahtunnisa,450,900,6 SD/MI
+2728-1-237,Ridho Aprilio,710,900,3 SMP/MTs
+2728-1-253,Alifiandra Abdul hamid,520,900,6 SD/MI
+2728-1-235,Fahri Ramadhan Edlin,620,900,3 SMP/MTs
+2728-1-250,Andi Rifki pawannaung,710,900,3 SMP/MTs
+2728-1-155,muhammad rizqi ramadhan,790,900,3 SMP/MTs
+2728-1-242,Andi Rafansyah,700,900,3 SMP/MTs
+2728-1-251,El Gibran Malik Awani,750,900,6 SD/MI
+2728-1-181,Abiyu asyaraka bimasakti,480,900,6 SD/MI`;
+
+    // =========================================================================
+    // 2. ROBUST RFC-4180 CSV PARSER & DATA SYNCHRONIZATION
+    // =========================================================================
+
+    function cleanText(str) {
+      if (!str) return '';
+      return str
+        .replace(/Â²/g, '²')
+        .replace(/â€™/g, "'")
+        .replace(/BekasÃ¬/g, 'Bekasi')
+        .replace(/Ø­ Ø´/g, 'ح ش')
+        .replace(/Ø¹ Ø· Ø´/g, 'ع ط ش')
+        .trim();
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ',') {
+            row.push(cleanText(field));
+            field = '';
+          } else if (c === '\n' || (c === '\r' && next === '\n')) {
+            if (c === '\r') i++;
+            row.push(cleanText(field));
+            rows.push(row);
+            row = [];
+            field = '';
+          } else if (c === '\r') {
+            row.push(cleanText(field));
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += c;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(cleanText(field));
+        rows.push(row);
+      }
+
+      const headers = rows[0];
+      return rows.slice(1).filter(r => r.length > 1 && r[1]).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h.trim()] = r[idx] !== undefined ? r[idx] : '';
+        });
+        return obj;
+      });
+    }
+
+    // Build synchronized master dataset
+    let ALL_STUDENTS = [];
+    let FILTERED_STUDENTS = [];
+    let currentViewMode = 'table';
+    let activeStudent = null;
+    let activeKpiFilter = null;
+    let currentSearchQuery = '';
+    let studentMatchSnippets = new Map();
+    let deleteTargetStudentId = null;
+
+    // =========================================================================
+    // 3. DATA INITIALIZATION, FULL-TEXT INDEXING & HELPER FUNCTIONS
+    // =========================================================================
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      if (!name) return '??';
+      const parts = String(name).trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function formatWALink(phone, studentName) {
+      if (!phone) return null;
+      let digits = String(phone).replace(/\D/g, '');
+      if (digits.length < 9) return null;
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (!digits.startsWith('62')) digits = '62' + digits;
+      const msg = encodeURIComponent(`Assalamu'alaikum warahmatullahi wabarakatuh. Kami dari Panitia PSB TMI Annajah TA 2027/2028 (Gelombang 2) terkait pendaftaran calon santri atas nama ${studentName}.`);
+      return `https://wa.me/${digits}?text=${msg}`;
+    }
+
+    function hasSpecialNote(w) {
+      if (!w || !w.catatan) return false;
+      const norm = w.catatan.toLowerCase().trim();
+      if (!norm || norm === '-' || norm === '_' || norm === 'tidak ada' || norm === 'tidak ada riwayat penyakit berat') {
+        return false;
+      }
+      return true;
+    }
+
+    function buildMatchSnippet(label, value, terms) {
+      if (!value) return '';
+      const lower = value.toLowerCase();
+      let firstIdx = -1;
+      for (const t of terms) {
+        const idx = lower.indexOf(t);
+        if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
+          firstIdx = idx;
+        }
+      }
+      if (firstIdx === -1) return '';
+
+      const start = Math.max(0, firstIdx - 28);
+      const end = Math.min(value.length, firstIdx + 64);
+      let slice = value.slice(start, end);
+      if (start > 0) slice = '…' + slice;
+      if (end < value.length) slice = slice + '…';
+
+      let escaped = escapeHTML(slice);
+      terms.forEach(t => {
+        if (!t) return;
+        const safeTerm = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${safeTerm})`, 'gi');
+        escaped = escaped.replace(regex, '<mark class="bg-amber-200 text-slate-900 rounded px-0.5 font-semibold">$1</mark>');
+      });
+
+      return `<span class="inline-flex items-center gap-1 mr-1.5 mt-0.5 px-2 py-0.5 rounded bg-amber-50 border border-amber-200/80 text-[15px] text-slate-700 leading-tight"><strong class="text-amber-900">${escapeHTML(label)}:</strong> <span>${escaped}</span></span>`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function buildStudentSearchMeta(s) {
+      const searchFields = [
+        { label: 'No. Tes', val: s.id },
+        { label: 'Nama', val: s.nama || '' },
+        { label: 'TTL', val: `${s.tempatLahir || ''} ${s.tglLahir || ''}`.trim() },
+        { label: 'JK', val: s.jk === 'L' ? 'Laki-laki L' : 'Perempuan P' },
+        { label: 'Sekolah Asal', val: s.sekolahAsal || '' },
+        { label: 'Jenjang', val: `${s.jenjangDetail || ''} ${s.jenjangUtama || ''}`.trim() },
+        { label: 'Wilayah/Kota', val: `${s.wilayah || ''} ${s.kota || ''}`.trim() },
+        { label: 'Info/Rekomendasi', val: s.rekomendasiInfo || '' },
+        { label: 'Ayah', val: `${s.namaAyah || ''} ${s.waAyah || ''}`.trim() },
+        { label: 'Ibu', val: `${s.namaIbu || ''} ${s.waIbu || ''}`.trim() },
+        { label: 'Rekening', val: s.pemilikRek || '' },
+        { label: 'Status/Jalur', val: `${s.statusDaftar || ''} ${s.jalurDaftar || ''}`.trim() }
+      ];
+
+      if (s.quran) {
+        searchFields.push(
+          { label: 'Hafalan', val: s.quran.hafalan },
+          { label: "Rek. Al-Qur'an", val: `${s.quran.peminatan} ${s.quran.rekomendasi} ${s.quran.kesimpulan}` },
+          { label: "Catatan Al-Qur'an", val: s.quran.catatan },
+          { label: "Penguji Al-Qur'an", val: s.quran.penguji }
+        );
+      }
+
+      if (s.wawancara) {
+        searchFields.push(
+          { label: 'Keluarga', val: s.wawancara.keluarga },
+          { label: 'Minat', val: s.wawancara.minat },
+          { label: 'Motivasi', val: s.wawancara.motivasi },
+          { label: 'Cita-cita', val: s.wawancara.citaCita },
+          { label: 'Akhlak', val: s.wawancara.akhlak },
+          { label: 'Prestasi', val: s.wawancara.prestasi },
+          { label: 'Info PSB', val: s.wawancara.infoPsb },
+          { label: 'Catatan Wawancara', val: s.wawancara.catatan },
+          { label: 'Penguji Wawancara', val: s.wawancara.penguji }
+        );
+      }
+
+      if (s.arab) {
+        searchFields.push(
+          { label: 'Rek. B. Arab', val: `${s.arab.rekomendasi} ${s.arab.kesimpulan}` },
+          { label: 'Catatan B. Arab', val: s.arab.catatan },
+          { label: 'Penguji B. Arab', val: s.arab.penguji }
+        );
+      }
+
+      if (s.tulis) {
+        searchFields.push(
+          { label: 'Ujian Tulis', val: `${s.tulis.nilai} (${s.tulis.skorMentah}/${s.tulis.skorMaks}) ${s.tulis.kelasAsal || ''}`.trim() }
+        );
+      }
+
+      const cleanedFields = searchFields.filter(f => f.val && String(f.val).trim() !== '' && String(f.val).trim() !== '-');
+      s.sudahTes = Boolean(s.quran || s.wawancara || s.arab || s.tulis);
+      s._searchFields = cleanedFields;
+      s._searchIndex = cleanedFields.map(f => f.val).join(' | ').toLowerCase();
+      return s;
+    }
+
+    function getTulisCategory(nilai) {
+      if (nilai >= 80) return { label: 'Sangat Baik', cls: 'bg-emerald-100 text-emerald-800' };
+      if (nilai >= 70) return { label: 'Baik', cls: 'bg-teal-100 text-teal-800' };
+      if (nilai >= 60) return { label: 'Cukup', cls: 'bg-amber-100 text-amber-800' };
+      return { label: 'Perlu Pembinaan', cls: 'bg-rose-100 text-rose-700' };
+    }
+
+    function updateGlobalCounters() {
+      const total = ALL_STUDENTS.length;
+      const qCount = ALL_STUDENTS.filter(s => s.quran).length;
+      const wCount = ALL_STUDENTS.filter(s => s.wawancara).length;
+      const aCount = ALL_STUDENTS.filter(s => s.arab).length;
+      const tCount = ALL_STUDENTS.filter(s => s.tulis).length;
+      const belum = ALL_STUDENTS.filter(s => !s.sudahTes).length;
+
+      const navUntested = document.getElementById('navUntestedCount');
+      const standbyTotal = document.getElementById('standbyTotalCount');
+      const untestedHeading = document.getElementById('untestedHeading');
+      const untestedBadge = document.getElementById('untestedBadgeCount');
+      const footerSummary = document.getElementById('footerSummary');
+
+      if (navUntested) navUntested.textContent = belum;
+      if (standbyTotal) standbyTotal.textContent = total;
+      if (untestedHeading) untestedHeading.textContent = `Monitoring ${belum} Pendaftar Belum Mengikuti Tes`;
+      if (untestedBadge) untestedBadge.textContent = `${belum} Santri`;
+      if (footerSummary) footerSummary.textContent = `Total ${total} Data Tersinkronisasi · ${qCount} Al-Qur'an · ${wCount} Wawancara · ${aCount} Bahasa Arab (MA) · ${tCount} Ujian Tulis`;
+    }
+
+    function initData() {
+      const psbRows = parseCSV(RAW_PSB_CSV);
+      const quranRows = parseCSV(RAW_QURAN_CSV);
+      const wawancaraRows = parseCSV(RAW_WAWANCARA_CSV);
+      const arabRows = parseCSV(RAW_ARAB_CSV);
+      const tulisRows = parseCSV(RAW_TULIS_CSV);
+
+      const quranMap = new Map();
+      quranRows.forEach(q => {
+        const id = (q['No. Tes'] || '').trim();
+        if (!id) return;
+        const itqon = Number(q['Nilai Itqon']) || 0;
+        const tajwid = Number(q['Nilai Tajwid']) || 0;
+        quranMap.set(id, {
+          peminatan: q['Peminatan'] || '-',
+          hafalan: q['Jumlah Hafalan'] || '-',
+          itqon,
+          tajwid,
+          avg: ((itqon + tajwid) / 2).toFixed(1),
+          kesimpulan: q['Kesimpulan Tes'] || '-',
+          rekomendasi: q['Rekomendasi'] || '-',
+          catatan: q['Catatan Penguji'] || '',
+          penguji: q['Nama Penguji'] || '-'
+        });
+      });
+
+      const wawancaraMap = new Map();
+      wawancaraRows.forEach(w => {
+        const id = (w['No. Tes'] || '').trim();
+        if (!id) return;
+        wawancaraMap.set(id, {
+          keluarga: w['Tentang Keluarga'] || '',
+          minat: w['Minat'] || '',
+          motivasi: w['Motivasi'] || '',
+          citaCita: w['Cita-cita'] || '',
+          akhlak: w['Kepribadian/Akhlak'] || '',
+          prestasi: w['Prestasi'] || '',
+          infoPsb: w['Dari mana dapat info PSB'] || '',
+          kesimpulan: w['Kesimpulan hasil tes'] || '-',
+          catatan: w['Keterangan Tambahan/Catatan Penguji (jika ada)'] || '',
+          penguji: w['Nama Penguji'] || '-'
+        });
+      });
+
+      const arabMap = new Map();
+      arabRows.forEach(a => {
+        const id = (a['No. Tes'] || '').trim();
+        if (!id) return;
+        const muhadatsah = Number(a['Nilai Kemampuan Muhadatsah']) || 0;
+        const qiroah = Number(a['Nilai Kemampuan Qiroah']) || 0;
+        const menjawab = Number(a['Nilai Kemampuan Menjawab Pertanyaan']) || 0;
+        const fahmul = Number(a["Nilai Kemampuan Fahmul Maqru'"]) || 0;
+        arabMap.set(id, {
+          muhadatsah,
+          qiroah,
+          menjawab,
+          fahmul,
+          avg: ((muhadatsah + qiroah + menjawab + fahmul) / 4).toFixed(1),
+          kesimpulan: a['Kesimpulan Tes'] || '-',
+          rekomendasi: a['Rekomendasi'] || '-',
+          catatan: a['Catatan Penguji'] || '',
+          penguji: a['Nama Penguji'] || '-'
+        });
+      });
+
+      const tulisMap = new Map();
+      tulisRows.forEach(t => {
+        const id = (t['No. Tes'] || '').trim();
+        if (!id) return;
+        const skorMentah = Number(t['Skor Mentah']) || 0;
+        const skorMaks = Number(t['Skor Maks']) || 900;
+        const nilai = Number(((skorMentah / skorMaks) * 100).toFixed(1));
+        tulisMap.set(id, {
+          skorMentah,
+          skorMaks,
+          nilai,
+          kelasAsal: t['Kelas Asal'] || '-'
+        });
+      });
+
+      ALL_STUDENTS = psbRows.map(r => {
+        const id = (r['No Pendaftaran'] || '').trim();
+        const quran = quranMap.get(id) || null;
+        const wawancara = wawancaraMap.get(id) || null;
+        const arab = arabMap.get(id) || null;
+        const tulis = tulisMap.get(id) || null;
+
+        return buildStudentSearchMeta({
+          no: r['No'] || '',
+          id,
+          tglDaftar: r['Tgl Pendaftaran'] || '',
+          nama: r['Nama Santri'] || '',
+          tempatLahir: r['Tempat Lahir'] || '',
+          tglLahir: r['Tgl Lahir'] || '',
+          jk: r['JK'] || '',
+          sekolahAsal: r['Sekolah Asal'] || '',
+          jenjangDetail: r['Jenjang'] || '',
+          wilayah: r['Wilayah'] || '',
+          kota: r['Kota/Kabupaten'] || '',
+          rekomendasiInfo: r['Rekomendasi'] || '',
+          namaAyah: r['Nama Ayah'] || '',
+          namaIbu: r['Nama Ibu'] || '',
+          waAyah: r['No WA Ayah'] || '',
+          waIbu: r['No WA Ibu'] || '',
+          pemilikRek: r['Nama Pemilik Rekening'] || '',
+          buktiTransfer: r['Bukti Transfer'] || '',
+          jenjangUtama: (r['Jenjang Utama'] || '').toUpperCase(),
+          gel: r['Gel'] || '2',
+          statusDaftar: r['Status'] || 'Reguler',
+          jalurDaftar: r['Datar'] || '',
+          quran,
+          wawancara,
+          arab,
+          tulis
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. RENDER COMPACT HORIZONTAL KPI MONITORING STRIP (NO DROPDOWNS)
+    // =========================================================================
+
+    function quickFilterKPI(type) {
+      switchMainTab('directory');
+      if (activeKpiFilter === type) {
+        activeKpiFilter = null;
+      } else {
+        activeKpiFilter = type;
+      }
+      renderKPIs();
+      applyFilters();
+    }
+
+    function renderKPIs() {
+      const total = ALL_STUDENTS.length;
+      const mts = ALL_STUDENTS.filter(s => s.jenjangUtama === 'MTS').length;
+      const ma = ALL_STUDENTS.filter(s => s.jenjangUtama === 'MA').length;
+      const sudah = ALL_STUDENTS.filter(s => s.sudahTes).length;
+      const belum = total - sudah;
+      const laki = ALL_STUDENTS.filter(s => s.jk === 'L').length;
+      const perempuan = ALL_STUDENTS.filter(s => s.jk === 'P').length;
+      const kelasMA = ALL_STUDENTS.filter(s => s.arab && s.arab.rekomendasi === 'Masuk Kelas MA').length;
+      const kelasIL = ALL_STUDENTS.filter(s => s.arab && s.arab.rekomendasi === 'Masuk Kelas IL').length;
+      const kbhn = ALL_STUDENTS.filter(s => s.statusDaftar === 'KBHN').length;
+
+      const cards = [
+        { key: 'ALL', label: 'Total', value: total, cls: 'bg-gradient-to-br from-rose-100/90 via-pink-50/90 to-amber-100/80 border-rose-200/80 text-emerald-950 hover:brightness-[0.98]' },
+        { key: 'MTS', label: 'MTs', value: mts, cls: 'bg-gradient-to-br from-sky-100/90 via-cyan-50/90 to-emerald-100/80 border-sky-200/80 text-slate-900 hover:brightness-[0.98]' },
+        { key: 'MA', label: 'MA', value: ma, cls: 'bg-gradient-to-br from-violet-100/90 via-purple-50/90 to-fuchsia-100/80 border-violet-200/80 text-indigo-950 hover:brightness-[0.98]' },
+        { key: 'SUDAH', label: 'Sudah Tes', value: sudah, cls: 'bg-gradient-to-br from-emerald-100/90 via-teal-50/90 to-lime-100/80 border-emerald-200/80 text-emerald-950 hover:brightness-[0.98]' },
+        { key: 'BELUM', label: 'Belum Tes', value: belum, cls: 'bg-gradient-to-br from-rose-100/90 via-orange-50/90 to-amber-100/80 border-rose-200/80 text-rose-900 hover:brightness-[0.98]' },
+        { key: 'LAKI', label: 'Laki-laki', value: laki, cls: 'bg-gradient-to-br from-cyan-100/90 via-sky-50/90 to-indigo-100/80 border-cyan-200/80 text-emerald-950 hover:brightness-[0.98]' },
+        { key: 'PEREMPUAN', label: 'Perempuan', value: perempuan, cls: 'bg-gradient-to-br from-pink-100/90 via-rose-50/90 to-purple-100/80 border-pink-200/80 text-amber-950 hover:brightness-[0.98]' },
+        { key: 'KELAS_MA', label: 'Kelas MA', value: kelasMA, cls: 'bg-gradient-to-br from-indigo-100/90 via-blue-50/90 to-violet-100/80 border-indigo-200/80 text-indigo-950 hover:brightness-[0.98]' },
+        { key: 'KELAS_IL', label: 'Kelas IL', value: kelasIL, cls: 'bg-gradient-to-br from-amber-100/90 via-yellow-50/90 to-orange-100/80 border-amber-200/80 text-amber-950 hover:brightness-[0.98]' },
+        { key: 'KBHN', label: 'KBHN', value: kbhn, cls: 'bg-gradient-to-br from-fuchsia-100/90 via-pink-50/90 to-sky-100/80 border-fuchsia-200/80 text-slate-900 hover:brightness-[0.98]' }
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => {
+        const isActive = activeKpiFilter === c.key;
+        const activeRing = isActive ? 'ring-2 ring-emerald-700 border-emerald-700 shadow-md' : '';
+        return `
+          <button onclick="quickFilterKPI('${c.key}')" class="rounded-lg border py-1.5 px-2.5 shadow-sm flex items-center justify-between gap-1.5 text-left transition cursor-pointer ${c.cls} ${activeRing}">
+            <span class="text-[15px] font-bold tracking-tight opacity-90 truncate">${c.label}</span>
+            <span class="text-base font-extrabold leading-none shrink-0">${c.value}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. FILTERING & RENDERING DIRECTORY (WITH STANDBY & DEEP MULTI-TERM SEARCH)
+    // =========================================================================
+
+    function isAnyFilterActive() {
+      const searchEl = document.getElementById('searchInput');
+      const q = searchEl ? searchEl.value.trim() : '';
+      return activeKpiFilter !== null || q.length > 0;
+    }
+
+    function applyFilters() {
+      const searchEl = document.getElementById('searchInput');
+      const q = searchEl ? searchEl.value.toLowerCase().trim() : '';
+      currentSearchQuery = q;
+      studentMatchSnippets.clear();
+
+      if (!isAnyFilterActive()) {
+        FILTERED_STUDENTS = [];
+        renderDirectory();
+        return;
+      }
+
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+
+      FILTERED_STUDENTS = ALL_STUDENTS.filter(s => {
+        if (activeKpiFilter === 'MTS' && s.jenjangUtama !== 'MTS') return false;
+        if (activeKpiFilter === 'MA' && s.jenjangUtama !== 'MA') return false;
+        if (activeKpiFilter === 'SUDAH' && !s.sudahTes) return false;
+        if (activeKpiFilter === 'BELUM' && s.sudahTes) return false;
+        if (activeKpiFilter === 'LAKI' && s.jk !== 'L') return false;
+        if (activeKpiFilter === 'PEREMPUAN' && s.jk !== 'P') return false;
+        if (activeKpiFilter === 'KELAS_MA' && (!s.arab || s.arab.rekomendasi !== 'Masuk Kelas MA')) return false;
+        if (activeKpiFilter === 'KELAS_IL' && (!s.arab || s.arab.rekomendasi !== 'Masuk Kelas IL')) return false;
+        if (activeKpiFilter === 'KBHN' && s.statusDaftar !== 'KBHN') return false;
+
+        if (terms.length > 0) {
+          const allMatch = terms.every(t => s._searchIndex.includes(t));
+          if (!allMatch) return false;
+
+          const snippets = [];
+          for (const f of s._searchFields) {
+            const lowerVal = f.val.toLowerCase();
+            if (terms.some(t => lowerVal.includes(t))) {
+              const snippet = buildMatchSnippet(f.label, f.val, terms);
+              if (snippet) snippets.push(snippet);
+              if (snippets.length >= 2) break;
+            }
+          }
+          if (snippets.length > 0) {
+            studentMatchSnippets.set(s.id, snippets.join(''));
+          }
+        }
+        return true;
+      });
+
+      renderDirectory();
+    }
+
+    function resetFilters() {
+      activeKpiFilter = null;
+      currentSearchQuery = '';
+      studentMatchSnippets.clear();
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl) searchEl.value = '';
+      renderKPIs();
+      applyFilters();
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      const tableBtn = document.getElementById('viewTableBtn');
+      const gridBtn = document.getElementById('viewGridBtn');
+      if (mode === 'table') {
+        tableBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-800 shadow-sm transition';
+        gridBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        gridBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-emerald-800 shadow-sm transition';
+        tableBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      renderDirectory();
+    }
+
+    function renderDirectory() {
+      const counterEl = document.getElementById('resultCounter');
+      const standbyEl = document.getElementById('standbyState');
+      const tableCont = document.getElementById('tableViewContainer');
+      const gridCont = document.getElementById('gridViewContainer');
+      const emptyEl = document.getElementById('emptyState');
+
+      if (!isAnyFilterActive()) {
+        counterEl.classList.add('hidden');
+        standbyEl.classList.remove('hidden');
+        tableCont.classList.add('hidden');
+        gridCont.classList.add('hidden');
+        gridCont.classList.remove('grid');
+        emptyEl.classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      standbyEl.classList.add('hidden');
+      counterEl.classList.remove('hidden');
+      counterEl.textContent = `${FILTERED_STUDENTS.length} / ${ALL_STUDENTS.length} santri`;
+
+      if (FILTERED_STUDENTS.length === 0) {
+        tableCont.classList.add('hidden');
+        gridCont.classList.add('hidden');
+        gridCont.classList.remove('grid');
+        emptyEl.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      if (currentViewMode === 'table') {
+        tableCont.classList.remove('hidden');
+        gridCont.classList.add('hidden');
+        gridCont.classList.remove('grid');
+
+        document.getElementById('tableBody').innerHTML = FILTERED_STUDENTS.map((s, idx) => {
+          const snippetHtml = studentMatchSnippets.get(s.id) || '';
+          const qBadge = s.quran
+            ? `<div class="inline-flex items-center gap-1">
+                 <span class="font-bold text-slate-800 text-[15px] tabular-nums">${s.quran.itqon}/${s.quran.tajwid}</span>
+                 <span class="px-1.5 py-0.5 rounded text-[15px] font-bold whitespace-nowrap leading-none ${s.quran.rekomendasi === 'Kelas Tahfidz' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${s.quran.rekomendasi === 'Kelas Tahfidz' ? 'Tahfidz' : 'Reguler'}</span>
+               </div>`
+            : `<span class="px-1.5 py-0.5 rounded text-[15px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap leading-none">Belum</span>`;
+
+          const wBadge = s.wawancara
+            ? `<div class="inline-flex items-center gap-1">
+                 <span class="px-1.5 py-0.5 rounded text-[15px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap leading-none">Lulus</span>
+                 ${hasSpecialNote(s.wawancara) ? `<span title="Ada catatan khusus" class="text-[15px] font-semibold text-amber-700 inline-flex items-center"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i></span>` : ''}
+               </div>`
+            : `<span class="text-[15px] text-slate-400">—</span>`;
+
+          const aBadge = s.jenjangUtama === 'MA'
+            ? (s.arab
+                ? `<div class="inline-flex items-center gap-1">
+                     <span class="font-bold text-slate-800 text-[15px] tabular-nums">${s.arab.avg}</span>
+                     <span class="px-1.5 py-0.5 rounded text-[15px] font-bold whitespace-nowrap leading-none ${s.arab.rekomendasi === 'Masuk Kelas MA' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${s.arab.rekomendasi === 'Masuk Kelas MA' ? 'MA' : 'IL'}</span>
+                   </div>`
+                : `<span class="px-1.5 py-0.5 rounded text-[15px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap leading-none">Belum</span>`)
+            : `<span class="text-[15px] text-slate-400">—</span>`;
+
+          const tBadge = s.tulis
+            ? (() => {
+                const cat = getTulisCategory(s.tulis.nilai);
+                return `<span title="Skor mentah: ${s.tulis.skorMentah}/${s.tulis.skorMaks} (${cat.label})" class="inline-block px-1.5 py-0.5 rounded text-[15px] font-bold tabular-nums leading-none ${cat.cls}">${s.tulis.nilai.toFixed(1)}</span>`;
+              })()
+            : `<span class="text-[15px] text-slate-400">—</span>`;
+
+          return `
+            <tr onclick="openProfileModal('${s.id}')" class="odd:bg-white/90 even:bg-sky-50/45 hover:bg-pink-50/70 cursor-pointer transition group align-middle">
+              <td class="py-1 px-2 text-center text-[11px] font-semibold text-slate-500 whitespace-nowrap tabular-nums">${idx + 1}</td>
+              <td class="py-1 px-2 font-mono text-[11px] font-semibold text-emerald-900 whitespace-nowrap">${s.id}</td>
+              <td class="py-1 px-2">
+                <div class="flex flex-col">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="font-bold text-slate-900 group-hover:text-emerald-800 transition leading-tight">${escapeHTML(s.nama)}</span>
+                    ${s.statusDaftar === 'KBHN' ? `<span class="text-[14px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 whitespace-nowrap leading-tight">KBHN</span>` : ''}
+                  </div>
+                  ${snippetHtml ? `<div class="flex flex-wrap">${snippetHtml}</div>` : ''}
+                </div>
+              </td>
+              <td class="py-1 px-1.5 text-center whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded text-[15px] font-bold leading-none ${s.jk === 'L' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${s.jk}</span>
+              </td>
+              <td class="py-1 px-2 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded text-[15px] font-bold leading-none ${s.jenjangUtama === 'MA' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHTML(s.jenjangDetail)}</span>
+              </td>
+              <td class="py-1 px-1.5 text-center whitespace-nowrap">
+                <span class="inline-block w-5 py-0.5 rounded text-[10px] font-bold leading-none ${s.jk === 'L' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${s.jk}</span>
+              </td>
+              <td class="py-1 px-2 whitespace-nowrap">
+                <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${s.jenjangUtama === 'MA' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHTML(s.jenjangDetail)}</span>
+              </td>
+              <td class="py-1 px-2 leading-tight">
+                <span class="font-semibold text-slate-700">${escapeHTML(s.sekolahAsal)}</span>
+                <span class="text-[10px] text-slate-500 block">${escapeHTML(s.kota)}</span>
+              </td>
+              <td class="py-1 px-2 text-[11px] text-slate-700 leading-tight">
+                ${s.quran ? escapeHTML(s.quran.hafalan) : '<span class="text-slate-400">—</span>'}
+              </td>
+              <td class="py-1 px-2 text-center whitespace-nowrap">${qBadge}</td>
+              <td class="py-1 px-2 text-center whitespace-nowrap">${wBadge}</td>
+              <td class="py-1 px-2 text-center whitespace-nowrap">${aBadge}</td>
+              <td class="py-1 px-2 text-center whitespace-nowrap">${tBadge}</td>
+              <td class="py-1 px-2 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button onclick="event.stopPropagation(); openEditModal('${s.id}')" title="Edit data" class="p-1 rounded text-slate-500 hover:text-emerald-800 hover:bg-emerald-100 transition">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                  <button onclick="event.stopPropagation(); openDeleteModal('${s.id}')" title="Hapus data" class="p-1 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-100 transition">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                  <button class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 group-hover:bg-emerald-700 group-hover:text-white transition">
+                    <span>Profil</span>
+                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        tableCont.classList.add('hidden');
+        gridCont.classList.remove('hidden');
+        gridCont.classList.add('grid');
+
+        gridCont.innerHTML = FILTERED_STUDENTS.map(s => {
+          const snippetHtml = studentMatchSnippets.get(s.id) || '';
+          return `
+          <div onclick="openProfileModal('${s.id}')" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-sm hover:shadow-md hover:border-emerald-400 cursor-pointer transition flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl ${s.jk === 'L' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} font-bold text-xs flex items-center justify-center shrink-0">
+                    ${getInitials(s.nama)}
+                  </div>
+                  <div>
+                    <p class="font-bold text-slate-900 text-sm leading-snug">${escapeHTML(s.nama)}</p>
+                    <p class="text-[11px] font-mono text-slate-500">${s.id} · ${s.jk === 'L' ? 'Laki-laki' : 'Perempuan'}</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${s.jenjangUtama === 'MA' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">${s.jenjangUtama}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2 truncate"><span class="text-slate-400">Asal:</span> ${escapeHTML(s.sekolahAsal)}</p>
+              <p class="text-xs text-slate-500 truncate"><span class="text-slate-400">Kota:</span> ${escapeHTML(s.kota)}</p>
+              ${snippetHtml ? `<div class="mt-1.5 flex flex-wrap">${snippetHtml}</div>` : ''}
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${s.sudahTes
+                  ? `<span class="px-2 py-0.5 rounded-full text-[15px] font-bold ${s.quran?.rekomendasi === 'Kelas Tahfidz' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${s.quran?.rekomendasi || 'Lulus'}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[15px] font-bold bg-rose-100 text-rose-700">Belum Tes</span>`
+                }
+                ${s.arab ? `<span class="px-2 py-0.5 rounded-full text-[15px] font-bold bg-indigo-100 text-indigo-800">${s.arab.rekomendasi}</span>` : ''}
+                ${s.tulis ? `<span class="px-2 py-0.5 rounded-full text-[15px] font-bold ${getTulisCategory(s.tulis.nilai).cls}">Tulis: ${s.tulis.nilai.toFixed(1)}</span>` : ''}
+                ${s.statusDaftar === 'KBHN' ? `<span class="px-2 py-0.5 rounded-full text-[15px] font-bold bg-slate-100 text-slate-700">KBHN</span>` : ''}
+              </div>
+              <span class="text-xs font-semibold text-emerald-700 flex items-center gap-0.5">Detail <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+        `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. STUDENT PROFILE MODAL (COMPLETE VERBATIM & COMPACT LAYOUT)
+    // =========================================================================
+
+    function renderCompactField(label, value, extraClass = '') {
+      const displayVal = (value !== null && value !== undefined && String(value).trim() !== '')
+        ? escapeHTML(String(value))
+        : '<span class="text-slate-400">-</span>';
+      return `
+        <div class="bg-slate-50/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60 ${extraClass}">
+          <p class="text-[15px] font-bold uppercase tracking-wide text-slate-500 leading-tight">${escapeHTML(label)}</p>
+          <p class="text-xs font-medium text-slate-800 mt-0.5 leading-snug whitespace-pre-line break-words">${displayVal}</p>
+        </div>
+      `;
+    }
+
+    function openProfileModal(studentId) {
+      const s = ALL_STUDENTS.find(item => item.id === studentId);
+      if (!s) return;
+      activeStudent = s;
+
+      document.getElementById('modalAvatar').textContent = getInitials(s.nama);
+      document.getElementById('modalNoTes').textContent = s.id;
+      document.getElementById('printNoTes').textContent = s.id;
+      document.getElementById('modalJenjangBadge').textContent = s.jenjangDetail || s.jenjangUtama;
+      document.getElementById('modalStatusTesBadge').textContent = s.sudahTes ? 'Sudah Tes' : 'Belum Tes';
+      document.getElementById('modalStatusTesBadge').className = s.sudahTes
+        ? 'text-[16px] font-bold px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-100'
+        : 'text-[16px] font-bold px-2 py-0.5 rounded bg-rose-500/80 text-white';
+      document.getElementById('modalNama').textContent = s.nama;
+
+      const waAyahLink = formatWALink(s.waAyah, s.nama);
+      const waIbuLink = formatWALink(s.waIbu, s.nama);
+      const buktiHtml = s.buktiTransfer && s.buktiTransfer.startsWith('http')
+        ? `<a href="${escapeHTML(s.buktiTransfer)}" target="_blank" rel="noopener" class="text-emerald-700 underline hover:text-emerald-900 break-all">${escapeHTML(s.buktiTransfer)}</a>`
+        : escapeHTML(s.buktiTransfer || '-');
+
+      // Section 1: Biodata & Orang Tua
+      const biodataSection = `
+        <div data-section="biodata" class="tab-section bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm print-break-inside-avoid">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="user-round" class="w-3.5 h-3.5 text-emerald-700"></i>
+              1. Biodata Pendaftaran &amp; Orang Tua
+            </h3>
+            <span class="text-[15px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHTML(s.statusDaftar)} · ${escapeHTML(s.jalurDaftar)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+            ${renderCompactField('Nama Lengkap', s.nama)}
+            ${renderCompactField('No. Pendaftaran / Tes', s.id)}
+            ${renderCompactField('Jenis Kelamin', s.jk === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)')}
+            ${renderCompactField('Jenjang & Peminatan', s.jenjangDetail)}
+            ${renderCompactField('Tempat, Tanggal Lahir', `${s.tempatLahir || '-'}, ${s.tglLahir || '-'}`)}
+            ${renderCompactField('Sekolah Asal', s.sekolahAsal)}
+            ${renderCompactField('Wilayah & Kota/Kab', `${s.wilayah || '-'} — ${s.kota || '-'}`)}
+            ${renderCompactField('Tanggal Pendaftaran', s.tglDaftar)}
+            ${renderCompactField('Nama Ayah', s.namaAyah)}
+            <div class="bg-slate-50/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60">
+              <p class="text-[15px] font-bold uppercase tracking-wide text-slate-500 leading-tight">No. WA Ayah</p>
+              <div class="flex items-center justify-between gap-1 mt-0.5">
+                <span class="text-xs font-medium text-slate-800">${escapeHTML(s.waAyah || '-')}</span>
+                ${waAyahLink ? `<a href="${waAyahLink}" target="_blank" rel="noopener" class="no-print px-1.5 py-0.5 rounded text-[15px] font-bold bg-emerald-600 text-white hover:bg-emerald-700">WA</a>` : ''}
+              </div>
+            </div>
+            ${renderCompactField('Nama Ibu', s.namaIbu)}
+            <div class="bg-slate-50/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60">
+              <p class="text-[15px] font-bold uppercase tracking-wide text-slate-500 leading-tight">No. WA Ibu</p>
+              <div class="flex items-center justify-between gap-1 mt-0.5">
+                <span class="text-xs font-medium text-slate-800">${escapeHTML(s.waIbu || '-')}</span>
+                ${waIbuLink ? `<a href="${waIbuLink}" target="_blank" rel="noopener" class="no-print px-1.5 py-0.5 rounded text-[15px] font-bold bg-teal-600 text-white hover:bg-teal-700">WA</a>` : ''}
+              </div>
+            </div>
+            ${renderCompactField('Rekomendasi / Info PSB', s.rekomendasiInfo, 'sm:col-span-2')}
+            ${renderCompactField('Pemilik Rekening', s.pemilikRek)}
+            <div class="bg-slate-50/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60">
+              <p class="text-[15px] font-bold uppercase tracking-wide text-slate-500 leading-tight">Bukti Transfer / Jalur</p>
+              <p class="text-xs font-medium text-slate-800 mt-0.5 leading-snug">${buktiHtml}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Section 2: Tes Al-Qur'an
+      const quranSection = `
+        <div data-section="quran" class="tab-section bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm print-break-inside-avoid">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-700"></i>
+              2. Hasil Tes Al-Qur'an
+            </h3>
+            ${s.quran
+              ? `<span class="text-[15px] font-bold px-2 py-0.5 rounded ${s.quran.rekomendasi === 'Kelas Tahfidz' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHTML(s.quran.rekomendasi)}</span>`
+              : `<span class="text-[15px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">Belum Mengikuti Tes</span>`
+            }
+          </div>
+          ${s.quran ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${renderCompactField('Peminatan Saat Tes', s.quran.peminatan)}
+              ${renderCompactField('Jumlah Hafalan', s.quran.hafalan)}
+              ${renderCompactField('Nilai Itqon / Tajwid (Rata)', `${s.quran.itqon} / ${s.quran.tajwid} (Avg: ${s.quran.avg})`)}
+              ${renderCompactField('Kesimpulan & Rekomendasi', `${s.quran.kesimpulan} · ${s.quran.rekomendasi}`)}
+              ${renderCompactField('Nama Penguji', s.quran.penguji, 'col-span-2 sm:col-span-1')}
+              ${renderCompactField('Catatan Penguji Al-Qur\'an (Lengkap)', s.quran.catatan || '-', 'col-span-2 sm:col-span-3')}
+            </div>
+          ` : `<p class="text-xs text-slate-500 italic">Belum ada data hasil Tes Al-Qur'an untuk peserta ini.</p>`}
+        </div>
+      `;
+
+      // Section 3: Tes Wawancara
+      const wawancaraSection = `
+        <div data-section="wawancara" class="tab-section bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm print-break-inside-avoid">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="message-square-text" class="w-3.5 h-3.5 text-emerald-700"></i>
+              3. Hasil Tes Wawancara
+            </h3>
+            ${s.wawancara
+              ? `<span class="text-[15px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${escapeHTML(s.wawancara.kesimpulan)}</span>`
+              : `<span class="text-[15px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">Belum Mengikuti Tes</span>`
+            }
+          </div>
+          ${s.wawancara ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+              ${renderCompactField('Tentang Keluarga', s.wawancara.keluarga, 'sm:col-span-2')}
+              ${renderCompactField('Minat', s.wawancara.minat)}
+              ${renderCompactField('Cita-cita', s.wawancara.citaCita)}
+              ${renderCompactField('Motivasi', s.wawancara.motivasi, 'sm:col-span-2')}
+              ${renderCompactField('Prestasi', s.wawancara.prestasi)}
+              ${renderCompactField('Sumber Info PSB', s.wawancara.infoPsb)}
+              ${renderCompactField('Kepribadian / Akhlak (Lengkap)', s.wawancara.akhlak, 'sm:col-span-2')}
+              ${renderCompactField('Keterangan Tambahan / Catatan Penguji', s.wawancara.catatan || '-', 'sm:col-span-2' + (hasSpecialNote(s.wawancara) ? ' !bg-amber-50/90 !border-amber-300' : ''))}
+              ${renderCompactField('Kesimpulan Hasil Tes', s.wawancara.kesimpulan)}
+              ${renderCompactField('Nama Penguji Wawancara', s.wawancara.penguji, 'sm:col-span-3')}
+            </div>
+          ` : `<p class="text-xs text-slate-500 italic">Belum ada data hasil Tes Wawancara untuk peserta ini.</p>`}
+        </div>
+      `;
+
+      // Section 4: Tes Bahasa Arab (MA)
+      const arabSection = `
+        <div data-section="arab" class="tab-section bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm print-break-inside-avoid">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="languages" class="w-3.5 h-3.5 text-emerald-700"></i>
+              4. Hasil Tes Bahasa Arab (Khusus MA)
+            </h3>
+            ${s.arab
+              ? `<span class="text-[15px] font-bold px-2 py-0.5 rounded ${s.arab.rekomendasi === 'Masuk Kelas MA' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${escapeHTML(s.arab.rekomendasi)}</span>`
+              : `<span class="text-[15px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${s.jenjangUtama === 'MA' ? 'Belum Tes' : 'Khusus Jenjang MA'}</span>`
+            }
+          </div>
+          ${s.arab ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${renderCompactField('Muhadatsah', s.arab.muhadatsah)}
+              ${renderCompactField('Qiroah', s.arab.qiroah)}
+              ${renderCompactField('Menjawab Pertanyaan', s.arab.menjawab)}
+              ${renderCompactField("Fahmul Maqru'", s.arab.fahmul)}
+              ${renderCompactField('Rata-rata & Kesimpulan', `${s.arab.avg} · ${s.arab.kesimpulan}`)}
+              ${renderCompactField('Rekomendasi Penempatan', s.arab.rekomendasi)}
+              ${renderCompactField('Nama Penguji B. Arab', s.arab.penguji, 'col-span-2')}
+              ${renderCompactField('Catatan Penguji Bahasa Arab (Lengkap)', s.arab.catatan || '-', 'col-span-2 sm:col-span-4')}
+            </div>
+          ` : `<p class="text-xs text-slate-500 italic">${s.jenjangUtama === 'MA' ? 'Belum ada data hasil Tes Bahasa Arab.' : 'Peserta jenjang MTs tidak mengikuti Tes Bahasa Arab khusus MA.'}</p>`}
+        </div>
+      `;
+
+      // Section 5: Hasil Ujian Tulis (Skala 0-100)
+      const tulisCat = s.tulis ? getTulisCategory(s.tulis.nilai) : null;
+      const tulisSection = `
+        <div data-section="tulis" class="tab-section bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm print-break-inside-avoid">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+            <h3 class="font-serif text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-700"></i>
+              5. Hasil Ujian Tulis (Skala 0–100)
+            </h3>
+            ${s.tulis
+              ? `<span class="text-[15px] font-bold px-2 py-0.5 rounded ${tulisCat.cls}">${s.tulis.nilai.toFixed(1)} / 100 · ${tulisCat.label}</span>`
+              : `<span class="text-[15px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Belum Ada Data Ujian Tulis</span>`
+            }
+          </div>
+          ${s.tulis ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${renderCompactField('Nilai Akhir (Skala 0–100)', `${s.tulis.nilai.toFixed(1)} / 100`, '!bg-emerald-50/70 !border-emerald-200')}
+              ${renderCompactField('Skor Mentah Asli', `${s.tulis.skorMentah} / ${s.tulis.skorMaks}`)}
+              ${renderCompactField('Kategori Nilai', tulisCat.label)}
+              ${renderCompactField('Kelas Asal (Form Ujian)', s.tulis.kelasAsal)}
+            </div>
+          ` : `<p class="text-xs text-slate-500 italic">Belum ada data hasil Ujian Tulis untuk peserta ini.</p>`}
+        </div>
+      `;
+
+      document.getElementById('modalBody').innerHTML = biodataSection + quranSection + wawancaraSection + arabSection + tulisSection;
+      switchModalTab('all');
+
+      document.getElementById('profileModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function switchModalTab(tab) {
+      document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-mtab') === tab;
+        btn.className = isActive
+          ? 'modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap bg-emerald-800 text-white'
+          : 'modal-tab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70';
+      });
+      document.querySelectorAll('#modalBody .tab-section').forEach(sec => {
+        const key = sec.getAttribute('data-section');
+        if (tab === 'all' || key === tab) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+      if (document.getElementById('crudModal').classList.contains('hidden')) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function printProfile() {
+      switchModalTab('all');
+      setTimeout(() => window.print(), 100);
+    }
+
+    // =========================================================================
+    // 6.5. CRUD OPERATIONS (CREATE, UPDATE, DELETE)
+    // =========================================================================
+
+    function toggleTestSection(type) {
+      const map = {
+        quran: ['f_hasQuran', 'sec_quran'],
+        wawancara: ['f_hasWawancara', 'sec_wawancara'],
+        arab: ['f_hasArab', 'sec_arab'],
+        tulis: ['f_hasTulis', 'sec_tulis']
+      };
+      const pair = map[type];
+      if (!pair) return;
+      const checked = document.getElementById(pair[0]).checked;
+      document.getElementById(pair[1]).classList.toggle('hidden', !checked);
+    }
+
+    function syncTulisScale() {
+      const mentah = Number(document.getElementById('f_t_mentah').value) || 0;
+      const maks = Number(document.getElementById('f_t_maks').value) || 900;
+      if (maks > 0) {
+        const nilai = Math.min(100, Math.max(0, (mentah / maks) * 100));
+        document.getElementById('f_t_nilai').value = nilai.toFixed(1);
+      }
+    }
+
+    function generateNextRegistrationId() {
+      let maxNum = 257;
+      ALL_STUDENTS.forEach(s => {
+        const m = String(s.id).match(/(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `2728-1-${maxNum + 1}`;
+    }
+
+    function resetCrudForm() {
+      document.getElementById('crudForm').reset();
+      document.getElementById('crudErrorBanner').classList.add('hidden');
+      ['quran', 'wawancara', 'arab', 'tulis'].forEach(t => {
+        document.getElementById(`sec_${t}`).classList.add('hidden');
+      });
+    }
+
+    function openCreateModal() {
+      resetCrudForm();
+      document.getElementById('crudMode').value = 'create';
+      document.getElementById('crudOriginalId').value = '';
+      document.getElementById('crudModalTitle').textContent = 'Tambah Calon Santri Baru';
+      document.getElementById('crudSubmitLabel').textContent = 'Simpan Santri Baru';
+      document.getElementById('f_id').value = generateNextRegistrationId();
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('f_tglDaftar').value = `${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      document.getElementById('crudModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function openEditModal(studentId) {
+      const s = ALL_STUDENTS.find(item => item.id === studentId);
+      if (!s) return;
+
+      resetCrudForm();
+      document.getElementById('crudMode').value = 'edit';
+      document.getElementById('crudOriginalId').value = s.id;
+      document.getElementById('crudModalTitle').textContent = `Edit Data: ${s.nama}`;
+      document.getElementById('crudSubmitLabel').textContent = 'Simpan Perubahan';
+
+      document.getElementById('f_id').value = s.id;
+      document.getElementById('f_nama').value = s.nama;
+      document.getElementById('f_jk').value = s.jk || 'L';
+      document.getElementById('f_jenjangDetail').value = s.jenjangDetail || 'MTS - Reguler';
+      document.getElementById('f_statusDaftar').value = s.statusDaftar || 'Reguler';
+      document.getElementById('f_jalurDaftar').value = s.jalurDaftar || 'Online';
+      document.getElementById('f_tglDaftar').value = s.tglDaftar || '';
+      document.getElementById('f_tempatLahir').value = s.tempatLahir || '';
+      document.getElementById('f_tglLahir').value = s.tglLahir || '';
+      document.getElementById('f_sekolahAsal').value = s.sekolahAsal || '';
+      document.getElementById('f_wilayah').value = s.wilayah || 'Pulau Jawa';
+      document.getElementById('f_kota').value = s.kota || '';
+      document.getElementById('f_rekomendasiInfo').value = s.rekomendasiInfo || '';
+      document.getElementById('f_namaAyah').value = s.namaAyah || '';
+      document.getElementById('f_waAyah').value = s.waAyah || '';
+      document.getElementById('f_namaIbu').value = s.namaIbu || '';
+      document.getElementById('f_waIbu').value = s.waIbu || '';
+      document.getElementById('f_pemilikRek').value = s.pemilikRek || '';
+      document.getElementById('f_buktiTransfer').value = s.buktiTransfer || '';
+
+      if (s.quran) {
+        document.getElementById('f_hasQuran').checked = true;
+        toggleTestSection('quran');
+        document.getElementById('f_q_peminatan').value = s.quran.peminatan || 'Reguler';
+        document.getElementById('f_q_hafalan').value = s.quran.hafalan || '';
+        document.getElementById('f_q_itqon').value = s.quran.itqon;
+        document.getElementById('f_q_tajwid').value = s.quran.tajwid;
+        document.getElementById('f_q_kesimpulan').value = s.quran.kesimpulan || 'Lulus Tes';
+        document.getElementById('f_q_rekomendasi').value = s.quran.rekomendasi || 'Kelas Reguler';
+        document.getElementById('f_q_penguji').value = s.quran.penguji || '';
+        document.getElementById('f_q_catatan').value = s.quran.catatan || '';
+      }
+
+      if (s.wawancara) {
+        document.getElementById('f_hasWawancara').checked = true;
+        toggleTestSection('wawancara');
+        document.getElementById('f_w_keluarga').value = s.wawancara.keluarga || '';
+        document.getElementById('f_w_minat').value = s.wawancara.minat || '';
+        document.getElementById('f_w_motivasi').value = s.wawancara.motivasi || '';
+        document.getElementById('f_w_citaCita').value = s.wawancara.citaCita || '';
+        document.getElementById('f_w_prestasi').value = s.wawancara.prestasi || '';
+        document.getElementById('f_w_infoPsb').value = s.wawancara.infoPsb || '';
+        document.getElementById('f_w_kesimpulan').value = s.wawancara.kesimpulan || 'Lulus';
+        document.getElementById('f_w_penguji').value = s.wawancara.penguji || '';
+        document.getElementById('f_w_akhlak').value = s.wawancara.akhlak || '';
+        document.getElementById('f_w_catatan').value = s.wawancara.catatan || '';
+      }
+
+      if (s.arab) {
+        document.getElementById('f_hasArab').checked = true;
+        toggleTestSection('arab');
+        document.getElementById('f_a_muhadatsah').value = s.arab.muhadatsah;
+        document.getElementById('f_a_qiroah').value = s.arab.qiroah;
+        document.getElementById('f_a_menjawab').value = s.arab.menjawab;
+        document.getElementById('f_a_fahmul').value = s.arab.fahmul;
+        document.getElementById('f_a_kesimpulan').value = s.arab.kesimpulan || 'Lulus';
+        document.getElementById('f_a_rekomendasi').value = s.arab.rekomendasi || 'Masuk Kelas MA';
+        document.getElementById('f_a_penguji').value = s.arab.penguji || '';
+        document.getElementById('f_a_catatan').value = s.arab.catatan || '';
+      }
+
+      if (s.tulis) {
+        document.getElementById('f_hasTulis').checked = true;
+        toggleTestSection('tulis');
+        document.getElementById('f_t_mentah').value = s.tulis.skorMentah;
+        document.getElementById('f_t_maks').value = s.tulis.skorMaks;
+        document.getElementById('f_t_nilai').value = s.tulis.nilai.toFixed(1);
+        document.getElementById('f_t_kelas').value = s.tulis.kelasAsal || '';
+      }
+
+      document.getElementById('crudModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    function closeCrudModal() {
+      document.getElementById('crudModal').classList.add('hidden');
+      if (document.getElementById('profileModal').classList.contains('hidden')) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function handleCrudSubmit(e) {
+      e.preventDefault();
+      const mode = document.getElementById('crudMode').value;
+      const origId = document.getElementById('crudOriginalId').value;
+      const errBanner = document.getElementById('crudErrorBanner');
+      errBanner.classList.add('hidden');
+
+      const newId = document.getElementById('f_id').value.trim();
+      const nama = document.getElementById('f_nama').value.trim();
+
+      if (!newId || !nama) {
+        errBanner.textContent = 'No. Pendaftaran/Tes dan Nama Santri wajib diisi.';
+        errBanner.classList.remove('hidden');
+        return;
+      }
+
+      const duplicate = ALL_STUDENTS.find(item => item.id.toLowerCase() === newId.toLowerCase() && (mode === 'create' || item.id !== origId));
+      if (duplicate) {
+        errBanner.textContent = `No. Pendaftaran "${newId}" sudah digunakan oleh ${duplicate.nama}. Gunakan nomor lain.`;
+        errBanner.classList.remove('hidden');
+        return;
+      }
+
+      const jenjangDetail = document.getElementById('f_jenjangDetail').value;
+      const jenjangUtama = jenjangDetail.toUpperCase().startsWith('MA') ? 'MA' : 'MTS';
+
+      let quran = null;
+      if (document.getElementById('f_hasQuran').checked) {
+        const itqon = Number(document.getElementById('f_q_itqon').value) || 0;
+        const tajwid = Number(document.getElementById('f_q_tajwid').value) || 0;
+        quran = {
+          peminatan: document.getElementById('f_q_peminatan').value,
+          hafalan: document.getElementById('f_q_hafalan').value.trim() || '-',
+          itqon,
+          tajwid,
+          avg: ((itqon + tajwid) / 2).toFixed(1),
+          kesimpulan: document.getElementById('f_q_kesimpulan').value.trim() || 'Lulus Tes',
+          rekomendasi: document.getElementById('f_q_rekomendasi').value,
+          catatan: document.getElementById('f_q_catatan').value.trim(),
+          penguji: document.getElementById('f_q_penguji').value.trim() || '-'
+        };
+      }
+
+      let wawancara = null;
+      if (document.getElementById('f_hasWawancara').checked) {
+        wawancara = {
+          keluarga: document.getElementById('f_w_keluarga').value.trim(),
+          minat: document.getElementById('f_w_minat').value.trim(),
+          motivasi: document.getElementById('f_w_motivasi').value.trim(),
+          citaCita: document.getElementById('f_w_citaCita').value.trim(),
+          akhlak: document.getElementById('f_w_akhlak').value.trim(),
+          prestasi: document.getElementById('f_w_prestasi').value.trim(),
+          infoPsb: document.getElementById('f_w_infoPsb').value.trim(),
+          kesimpulan: document.getElementById('f_w_kesimpulan').value.trim() || 'Lulus',
+          catatan: document.getElementById('f_w_catatan').value.trim(),
+          penguji: document.getElementById('f_w_penguji').value.trim() || '-'
+        };
+      }
+
+      let arab = null;
+      if (document.getElementById('f_hasArab').checked) {
+        const muhadatsah = Number(document.getElementById('f_a_muhadatsah').value) || 0;
+        const qiroah = Number(document.getElementById('f_a_qiroah').value) || 0;
+        const menjawab = Number(document.getElementById('f_a_menjawab').value) || 0;
+        const fahmul = Number(document.getElementById('f_a_fahmul').value) || 0;
+        arab = {
+          muhadatsah,
+          qiroah,
+          menjawab,
+          fahmul,
+          avg: ((muhadatsah + qiroah + menjawab + fahmul) / 4).toFixed(1),
+          kesimpulan: document.getElementById('f_a_kesimpulan').value.trim() || 'Lulus',
+          rekomendasi: document.getElementById('f_a_rekomendasi').value,
+          catatan: document.getElementById('f_a_catatan').value.trim(),
+          penguji: document.getElementById('f_a_penguji').value.trim() || '-'
+        };
+      }
+
+      let tulis = null;
+      if (document.getElementById('f_hasTulis').checked) {
+        const skorMentah = Number(document.getElementById('f_t_mentah').value) || 0;
+        const skorMaks = Number(document.getElementById('f_t_maks').value) || 900;
+        const nilaiInput = parseFloat(document.getElementById('f_t_nilai').value);
+        const nilai = Number.isFinite(nilaiInput)
+          ? Number(Math.min(100, Math.max(0, nilaiInput)).toFixed(1))
+          : Number(((skorMentah / skorMaks) * 100).toFixed(1));
+        tulis = {
+          skorMentah,
+          skorMaks,
+          nilai,
+          kelasAsal: document.getElementById('f_t_kelas').value.trim() || '-'
+        };
+      }
+
+      const payload = buildStudentSearchMeta({
+        no: mode === 'create' ? String(ALL_STUDENTS.length + 1) : (ALL_STUDENTS.find(i => i.id === origId)?.no || ''),
+        id: newId,
+        tglDaftar: document.getElementById('f_tglDaftar').value.trim(),
+        nama,
+        tempatLahir: document.getElementById('f_tempatLahir').value.trim(),
+        tglLahir: document.getElementById('f_tglLahir').value.trim(),
+        jk: document.getElementById('f_jk').value,
+        sekolahAsal: document.getElementById('f_sekolahAsal').value.trim(),
+        jenjangDetail,
+        wilayah: document.getElementById('f_wilayah').value,
+        kota: document.getElementById('f_kota').value.trim(),
+        rekomendasiInfo: document.getElementById('f_rekomendasiInfo').value.trim(),
+        namaAyah: document.getElementById('f_namaAyah').value.trim(),
+        namaIbu: document.getElementById('f_namaIbu').value.trim(),
+        waAyah: document.getElementById('f_waAyah').value.trim(),
+        waIbu: document.getElementById('f_waIbu').value.trim(),
+        pemilikRek: document.getElementById('f_pemilikRek').value.trim(),
+        buktiTransfer: document.getElementById('f_buktiTransfer').value.trim(),
+        jenjangUtama,
+        gel: '2',
+        statusDaftar: document.getElementById('f_statusDaftar').value,
+        jalurDaftar: document.getElementById('f_jalurDaftar').value,
+        quran,
+        wawancara,
+        arab,
+        tulis
+      });
+
+      if (mode === 'create') {
+        ALL_STUDENTS.unshift(payload);
+        if (!isAnyFilterActive()) activeKpiFilter = 'ALL';
+        showToast(`Data santri "${payload.nama}" berhasil ditambahkan`);
+      } else {
+        const idx = ALL_STUDENTS.findIndex(item => item.id === origId);
+        if (idx !== -1) ALL_STUDENTS[idx] = payload;
+        showToast(`Perubahan data "${payload.nama}" berhasil disimpan`);
+      }
+
+      closeCrudModal();
+      updateGlobalCounters();
+      renderKPIs();
+      applyFilters();
+      renderAnalytics();
+
+      if (!document.getElementById('profileModal').classList.contains('hidden')) {
+        openProfileModal(payload.id);
+      }
+    }
+
+    function openDeleteModal(studentId) {
+      const s = ALL_STUDENTS.find(item => item.id === studentId);
+      if (!s) return;
+      deleteTargetStudentId = s.id;
+      document.getElementById('deleteTargetName').textContent = s.nama;
+      document.getElementById('deleteTargetId').textContent = s.id;
+      document.getElementById('deleteModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      deleteTargetStudentId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    function confirmDeleteStudent() {
+      if (!deleteTargetStudentId) return;
+      const target = ALL_STUDENTS.find(item => item.id === deleteTargetStudentId);
+      ALL_STUDENTS = ALL_STUDENTS.filter(item => item.id !== deleteTargetStudentId);
+
+      if (activeStudent && activeStudent.id === deleteTargetStudentId) {
+        activeStudent = null;
+        closeProfileModal();
+      }
+      closeDeleteModal();
+      updateGlobalCounters();
+      renderKPIs();
+      applyFilters();
+      renderAnalytics();
+      showToast(`Data "${target ? target.nama : deleteTargetStudentId}" berhasil dihapus`);
+    }
+
+    // =========================================================================
+    // 7. ANALYTICS & UNTESTED MONITORING TABS
+    // =========================================================================
+
+    function switchMainTab(tab) {
+      const dirSec = document.getElementById('directorySection');
+      const anaSec = document.getElementById('analyticsSection');
+      const untSec = document.getElementById('untestedSection');
+      const dirBtn = document.getElementById('navDirBtn');
+      const anaBtn = document.getElementById('navAnalyticsBtn');
+      const untBtn = document.getElementById('navUntestedBtn');
+
+      const activeCls = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-white text-emerald-900 shadow-sm';
+      const inactiveCls = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all text-emerald-100 hover:bg-white/10';
+
+      dirSec.classList.add('hidden');
+      anaSec.classList.add('hidden');
+      untSec.classList.add('hidden');
+      dirBtn.className = inactiveCls;
+      anaBtn.className = inactiveCls;
+      untBtn.className = inactiveCls;
+
+      if (tab === 'directory') {
+        dirSec.classList.remove('hidden');
+        dirBtn.className = activeCls;
+      } else if (tab === 'analytics') {
+        anaSec.classList.remove('hidden');
+        anaBtn.className = activeCls;
+        renderAnalytics();
+      } else if (tab === 'untested') {
+        untSec.classList.remove('hidden');
+        untBtn.className = activeCls;
+        renderAnalytics();
+      }
+      lucide.createIcons();
+    }
+
+    function renderBarRow(label, count, total, colorClass) {
+      const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+      return `
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1.5">
+            <span class="text-slate-700">${label}</span>
+            <span class="text-slate-900">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full ${colorClass}" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnalytics() {
+      const total = ALL_STUDENTS.length;
+      const mts = ALL_STUDENTS.filter(s => s.jenjangUtama === 'MTS').length;
+      const ma = ALL_STUDENTS.filter(s => s.jenjangUtama === 'MA').length;
+      const laki = ALL_STUDENTS.filter(s => s.jk === 'L').length;
+      const peremp = ALL_STUDENTS.filter(s => s.jk === 'P').length;
+      const online = ALL_STUDENTS.filter(s => s.jalurDaftar === 'Online').length;
+      const offline = ALL_STUDENTS.filter(s => s.jalurDaftar === 'Offline').length;
+
+      document.getElementById('chartDemografi').innerHTML =
+        renderBarRow('Jenjang MTs', mts, total, 'bg-emerald-700') +
+        renderBarRow('Jenjang MA', ma, total, 'bg-amber-500') +
+        renderBarRow('Laki-laki', laki, total, 'bg-emerald-600') +
+        renderBarRow('Perempuan', peremp, total, 'bg-teal-500') +
+        renderBarRow('Pendaftaran Online', online, total, 'bg-indigo-600') +
+        renderBarRow('Pendaftaran Offline', offline, total, 'bg-slate-500');
+
+      const qTotal = ALL_STUDENTS.filter(s => s.quran).length;
+      const qTahfidz = ALL_STUDENTS.filter(s => s.quran?.rekomendasi === 'Kelas Tahfidz').length;
+      const qReg = ALL_STUDENTS.filter(s => s.quran?.rekomendasi === 'Kelas Reguler').length;
+      const aTotal = ALL_STUDENTS.filter(s => s.arab).length;
+      const aMA = ALL_STUDENTS.filter(s => s.arab?.rekomendasi === 'Masuk Kelas MA').length;
+      const aIL = ALL_STUDENTS.filter(s => s.arab?.rekomendasi === 'Masuk Kelas IL').length;
+
+      const tStudents = ALL_STUDENTS.filter(s => s.tulis);
+      const tTotal = tStudents.length;
+      const tAvg = tTotal > 0 ? (tStudents.reduce((acc, s) => acc + s.tulis.nilai, 0) / tTotal).toFixed(1) : '0.0';
+      const tHigh = tStudents.filter(s => s.tulis.nilai >= 70).length;
+      const tMid = tStudents.filter(s => s.tulis.nilai >= 60 && s.tulis.nilai < 70).length;
+      const tLow = tStudents.filter(s => s.tulis.nilai < 60).length;
+
+      document.getElementById('chartRekomendasi').innerHTML =
+        renderBarRow(`Al-Qur'an: Kelas Reguler (dari ${qTotal})`, qReg, qTotal, 'bg-emerald-700') +
+        renderBarRow(`Al-Qur'an: Kelas Tahfidz (dari ${qTotal})`, qTahfidz, qTotal, 'bg-amber-500') +
+        renderBarRow(`Bahasa Arab: Masuk Kelas MA (dari ${aTotal})`, aMA, aTotal, 'bg-indigo-600') +
+        renderBarRow(`Bahasa Arab: Masuk Kelas IL (dari ${aTotal})`, aIL, aTotal, 'bg-amber-600') +
+        `<div class="pt-2 border-t border-slate-100">
+           <p class="text-xs font-bold text-slate-700 mb-2">Ujian Tulis Skala 0–100 (${tTotal} Peserta · Rata-rata: <span class="text-emerald-700">${tAvg}</span>)</p>
+         </div>` +
+        renderBarRow('Ujian Tulis ≥ 70 (Baik / Sangat Baik)', tHigh, tTotal, 'bg-emerald-600') +
+        renderBarRow('Ujian Tulis 60 – 69,9 (Cukup)', tMid, tTotal, 'bg-amber-500') +
+        renderBarRow('Ujian Tulis < 60 (Perlu Pembinaan)', tLow, tTotal, 'bg-rose-500');
+
+      // Untested Students
+      const untested = ALL_STUDENTS.filter(s => !s.sudahTes);
+      document.getElementById('untestedTableBody').innerHTML = untested.length === 0
+        ? `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">Semua pendaftar sudah mengikuti tes.</td></tr>`
+        : untested.map(s => {
+        const waAyah = formatWALink(s.waAyah, s.nama);
+        const waIbu = formatWALink(s.waIbu, s.nama);
+        return `
+          <tr class="hover:bg-rose-50/30 transition">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-emerald-800">${s.id}</td>
+            <td class="py-3 px-3">
+              <button onclick="openProfileModal('${s.id}')" class="font-bold text-slate-900 hover:text-emerald-700 text-left">${escapeHTML(s.nama)}</button>
+              <p class="text-[11px] text-slate-500">${s.jk === 'L' ? 'Laki-laki' : 'Perempuan'}</p>
+            </td>
+            <td class="py-3 px-3 text-xs font-semibold text-slate-700">${escapeHTML(s.jenjangDetail)}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">${s.jalurDaftar} · ${escapeHTML(s.kota)}</td>
+            <td class="py-3 px-3 text-xs text-slate-700">
+              <p><b>Ayah:</b> ${escapeHTML(s.namaAyah)}</p>
+              <p><b>Ibu:</b> ${escapeHTML(s.namaIbu)}</p>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                ${waAyah ? `<a href="${waAyah}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">WA Ayah</a>` : ''}
+                ${waIbu ? `<a href="${waIbu}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white transition">WA Ibu</a>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. EXPORT FILTERED DATA TO CSV
+    // =========================================================================
+
+    function exportFilteredCSV() {
+      const targetList = FILTERED_STUDENTS.length > 0 ? FILTERED_STUDENTS : ALL_STUDENTS;
+      const headers = [
+        'No Pendaftaran', 'Nama Santri', 'JK', 'Jenjang Utama', 'Jenjang Detail', 'Sekolah Asal', 'Kota',
+        'Status Daftar', 'Jalur Daftar', 'Nama Ayah', 'WA Ayah', 'Nama Ibu', 'WA Ibu', 'Status Tes',
+        'Hafalan', 'Nilai Itqon', 'Nilai Tajwid', 'Rek Al-Quran', 'Kesimpulan Wawancara', 'Catatan Wawancara',
+        'Rata Arab', 'Rek Bahasa Arab', 'Nilai Ujian Tulis (0-100)', 'Skor Mentah Ujian Tulis'
+      ];
+
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(esc).join(',')];
+
+      targetList.forEach(s => {
+        lines.push([
+          s.id, s.nama, s.jk, s.jenjangUtama, s.jenjangDetail, s.sekolahAsal, s.kota,
+          s.statusDaftar, s.jalurDaftar, s.namaAyah, s.waAyah, s.namaIbu, s.waIbu,
+          s.sudahTes ? 'Sudah Tes' : 'Belum Tes',
+          s.quran?.hafalan || '', s.quran?.itqon ?? '', s.quran?.tajwid ?? '', s.quran?.rekomendasi || '',
+          s.wawancara?.kesimpulan || '', s.wawancara?.catatan || '',
+          s.arab?.avg ?? '', s.arab?.rekomendasi || '',
+          s.tulis ? s.tulis.nilai.toFixed(1) : '',
+          s.tulis ? `${s.tulis.skorMentah}/${s.tulis.skorMaks}` : ''
+        ].map(esc).join(','));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Sinkronisasi_PSB_TMI_Gel2_${targetList.length}_Santri.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Berhasil mengunduh CSV (${targetList.length} santri)`);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initData();
+      updateGlobalCounters();
+      renderKPIs();
+      renderDirectory();
+
+      document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+      // Close modals on backdrop click or Escape key
+      document.getElementById('profileModal').addEventListener('click', (e) => {
+        if (e.target.id === 'profileModal') closeProfileModal();
+      });
+      document.getElementById('crudModal').addEventListener('click', (e) => {
+        if (e.target.id === 'crudModal') closeCrudModal();
+      });
+      document.getElementById('deleteModal').addEventListener('click', (e) => {
+        if (e.target.id === 'deleteModal') closeDeleteModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('deleteModal').classList.contains('hidden')) closeDeleteModal();
+          else if (!document.getElementById('crudModal').classList.contains('hidden')) closeCrudModal();
+          else closeProfileModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
